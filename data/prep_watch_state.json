@@ -2,8 +2,9 @@
   "PALC": {
     "limit": 7350.0,
     "name": "PALM CI",
-    "alerted_at": null,
+    "alerted_at": "2026-11-25T09:02:19.897085",
     "quantity": 1,
-    "note": "ordre limite de LEO du 16/11/2026 — 1 action a 7 350 F (loyer 5,21 % net). Reserve BSTrade : 7 453 F."
+    "note": "ordre limite de LEO du 16/11/2026 — 1 action a 7 350 F (loyer 5,21 % net). Reserve BSTrade : 7 453 F.",
+    "alerted_price": 7310.0
   }
 }
