@@ -301,6 +301,16 @@ def _drawdown_portefeuille(hist: dict, positions: list[Position],
     (forward-fill). Un titre sans transaction aujourd'hui vaut encore ce qu'il
     valait hier — c'est la realite comptable du portefeuille.
     """
+    pic = pire = 0.0
+    for _, v in valeurs_quotidiennes(hist, positions, date_debut, date_fin, liquidites):
+        pic = max(pic, v)
+        if pic:
+            pire = min(pire, v / pic - 1)
+    return pire
+
+
+def valeurs_quotidiennes(hist, positions, date_debut, date_fin, liquidites=0.0):
+    """Valeur en fin de séance, avec report des dernières cotations connues."""
     series = {}
     for p in positions:
         barres = hist[p.code]
@@ -308,17 +318,11 @@ def _drawdown_portefeuille(hist: dict, positions: list[Position],
             str(getattr(b, "date", ""))[:10]: float(getattr(b, "close", 0) or 0)
             for b in barres
         }
-    if not series:
-        return 0.0
     toutes = sorted({d for s in series.values() for d in s
                      if date_debut <= d <= date_fin})
-    if len(toutes) < 2:
-        return 0.0
 
     # Derniere cote connue par titre, mise a jour au fil du temps
     derniere: dict[str, float] = {}
-    pic = 0.0
-    pire = 0.0
     achats = {p.code: getattr(p, "achats", {}) for p in positions}
     quantites = {p.code: p.actions - sum(achats[p.code].values()) for p in positions}
     for d in toutes:
@@ -334,13 +338,7 @@ def _drawdown_portefeuille(hist: dict, positions: list[Position],
             cours_connu = derniere.get(p.code)
             if cours_connu:
                 v += quantites[p.code] * cours_connu
-        if v > pic:
-            pic = v
-        if pic:
-            dd = v / pic - 1
-            if dd < pire:
-                pire = dd
-    return pire
+        yield d, v
 
 
 def panier_aleatoire_noyau(hist: dict, hf: dict, nb_titres: int,
