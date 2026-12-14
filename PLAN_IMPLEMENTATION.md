@@ -61,3 +61,9 @@ Le contrôle financier retourne 1 tant qu'une anomalie est signalée. Les nouvea
 - 657 tests standards et le rejeu historique complet réussis. Les [17 écarts sont rapprochés](audit/preuves/rapprochement_20261214.md) avec une reconstruction du périmètre d'octobre. La référence publiée reste inchangée.
 - Le rejeu par défaut vérifie les chiffres publiés. La commande `python scripts/verifier_chiffres_publies.py --courant` mesure séparément la dérive du cache actuel et renvoie 1 en cas de différence. Les unités de l'attribution courante restent à harmoniser avant toute nouvelle publication.
 - Dans le dossier des mesures, `mesures.csv` précède la correction SNTS, `risque.csv` l'intègre et `risque-final.csv` ajoute l'isolement ETIT. Les fichiers `temoin-final.txt` et `revenu-final.txt` donnent les comparaisons. `reference.txt` identifie les versions et empreintes des entrées.
+
+## Validation du compte au 14 décembre 2026
+
+Le rapprochement du relevé BSTrade est terminé. Le contrôle porte sur les débits et crédits, les quantités, les coûts moyens après cessions, le fractionnement SNTS, la valorisation et le résultat hors apports et retraits. L'écart de trésorerie entre les écritures et le total déclaré est de 0,001 F CFA. Le solde opérationnel local reste antérieur aux derniers mouvements. Aucun import automatique.
+
+Le script `python -m scripts.rapprocher_releve RELEVE.pdf DOSSIER_PRIVE` vise le format du relevé du 14 décembre. Utiliser un dossier privé hors suivi Git. Le contrôle réel et l'étude de sensibilité des sept cohortes restent distincts. Les annexes nominatives et les chiffres personnels ne sont pas versionnés.
