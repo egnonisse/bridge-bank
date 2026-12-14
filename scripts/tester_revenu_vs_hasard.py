@@ -28,8 +28,8 @@ from pathlib import Path
 RACINE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE))
 
-from src.backtesting.backtest_noyau import _index_dates, simuler_position  # noqa: E402
-from src.backtesting.challenge_indicateurs import charger_historique_fondamentaux  # noqa: E402
+from src.backtesting.backtest_noyau import _ouverture, simuler_position  # noqa: E402
+from src.backtesting.base_noyau import charger_fondamentaux_noyau  # noqa: E402
 from src.backtesting.challenge_validateur import charger_historique  # noqa: E402
 import random  # noqa: E402
 
@@ -104,7 +104,7 @@ def main():
     from src.backtesting.backtest_noyau import backtester_noyau
 
     hist = charger_historique()
-    hf = charger_historique_fondamentaux()
+    hf = charger_fondamentaux_noyau()
     fin = max(str(getattr(b, "date", ""))[:10] for bs in hist.values() for b in bs)
 
     print("=" * 100)
@@ -112,14 +112,6 @@ def main():
     print("=" * 100)
     print(f"\n  Capital : {CAPITAL:,.0f} F · periode jusqu'au {fin}")
     print(f"  Mesure : dividendes encaisses en % du capital initial PAR AN\n")
-
-    univers = []
-    for code, barres in hist.items():
-        dates = [str(getattr(b, "date", ""))[:10] for b in barres]
-        i0 = _index_dates(dates, "2022-01-03")
-        if i0 is None or i0 >= len(barres) - 30:
-            continue
-        univers.append(code)
 
     rng = random.Random(11)
     lignes = []
@@ -131,12 +123,14 @@ def main():
 
         # 100 paniers aleatoires de MEME taille
         tirages = []
-        tot_tirages = []
+        ouverture = _ouverture(hist, cohorte, fin)
+        univers = [code for code, bars in hist.items()
+                   if any(str(b.date)[:10] == ouverture and b.close > 0 for b in bars)]
+        revenus = {code: revenu_panier(hist, hf, [code], cohorte, fin, CAPITAL)[0]
+                   for code in univers}
         for _ in range(100):
             tir = rng.sample(univers, len(codes_noyau))
-            rev, tot = revenu_panier(hist, hf, tir, cohorte, fin, CAPITAL)
-            tirages.append(rev)
-            tot_tirages.append(tot)
+            tirages.append(statistics.mean(revenus[c] for c in tir))
         med = statistics.median(tirages)
         p_mieux = sum(1 for x in tirages if x >= r.revenu_annuel_pct) / len(tirages)
 

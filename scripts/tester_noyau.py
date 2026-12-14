@@ -30,7 +30,7 @@ sys.path.insert(0, str(RACINE))
 from src.backtesting.backtest_noyau import (  # noqa: E402
     panier_aleatoire_noyau, backtester_noyau,
 )
-from src.backtesting.challenge_indicateurs import charger_historique_fondamentaux  # noqa: E402
+from src.backtesting.base_noyau import charger_fondamentaux_noyau  # noqa: E402
 from src.backtesting.challenge_validateur import charger_historique  # noqa: E402
 
 CAPITAL = 1_000_000.0
@@ -40,7 +40,7 @@ COHORTES = ["2022-01-03", "2022-07-01", "2023-01-03", "2023-07-03",
 
 def main():
     hist = charger_historique()
-    hf = charger_historique_fondamentaux()
+    hf = charger_fondamentaux_noyau()
     fin = max(str(getattr(b, "date", ""))[:10] for bs in hist.values() for b in bs)
 
     print("=" * 96)

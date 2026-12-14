@@ -50,6 +50,10 @@ def main():
     for code, barres in sorted(historique.items()):
         titre = fondamentaux.get(code)
         ecarts = anomalies(barres, titre.dividendes if titre else [], date.today())
+        if code == "ETIT" and titre and any(
+                d.get("ex_date") == "2022-06-16" and d.get("montant") == 100.8944
+                for d in titre.dividendes):
+            ecarts["conversion_XOF_a_verifier"] += 1
         if titre is None:
             ecarts["fondamentaux_absents"] += 1
         if ecarts:
