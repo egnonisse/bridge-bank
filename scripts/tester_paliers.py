@@ -87,7 +87,10 @@ def main():
                 barres = hist.get(code)
                 if barres is None:
                     continue
-                t = simuler_paliers(barres, i, duree_max, mode)
+                # Le simulateur relit toutes les dates et clôtures reçues.
+                # Seule la fenêtre du trade (sortie incluse) peut être consultée.
+                fenetre = barres[i:i + duree_max + 1]
+                t = simuler_paliers(fenetre, 0, duree_max, mode)
                 if t is not None:
                     t.code = code
                     trades.append(t)
