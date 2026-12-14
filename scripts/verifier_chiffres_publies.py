@@ -41,11 +41,14 @@ REFERENCE = RACINE / "audit" / "preuves" / "chiffres_reference.json"
 
 def _lancer(script: str, timeout: int = 1800) -> subprocess.CompletedProcess:
     """Exécute un script du projet et retourne sa sortie (série : un seul à la fois)."""
-    return subprocess.run(
+    resultat = subprocess.run(
         [sys.executable, str(RACINE / "scripts" / script)],
         capture_output=True, text=True, encoding="utf-8", errors="replace",
         cwd=str(RACINE), timeout=timeout,
     )
+    if resultat.returncode:
+        raise RuntimeError(f"{script} a échoué ({resultat.returncode}) : {resultat.stderr[-1200:]}")
+    return resultat
 
 
 def _lire_sortie(chemin_relatif: str) -> dict:

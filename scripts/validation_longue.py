@@ -53,9 +53,11 @@ import json
 import statistics
 import sys
 from pathlib import Path
-from src.infrastructure.paths import chemin_data  # noqa: E402  (B2-09)
 
 RACINE = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RACINE))
+from src.infrastructure.paths import chemin_data  # noqa: E402  (B2-09)
+
 SEUIL_REPLI = 0.045   # seuil observe sur les achats PALM de LEO
 NB_TRANCHES = 3
 HORIZONS = (3, 5, 10)
