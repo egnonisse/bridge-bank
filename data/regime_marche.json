@@ -1,11 +1,11 @@
 {
   "etat": "baissier",
   "raison": "indice sous sa moyenne 200 séances",
-  "valeur": 134.97,
-  "moyenne": 143.72,
-  "ecart_pct": -6.09,
-  "points": 2412,
-  "date": "2026-12-03",
-  "calcule_le": "2026-12-05",
-  "_cache_sha": "03d50f8f2b367303a9070566d0bce4b8cc97bce152fe432fb065d718c4bd294c"
+  "valeur": 142.2,
+  "moyenne": 143.75,
+  "ecart_pct": -1.07,
+  "points": 2417,
+  "date": "2026-12-10",
+  "calcule_le": "2026-12-12",
+  "_cache_sha": "d281db92ea976c6793bd5c0a2ff3ddbbd63d002726913ef3c54368a05a749a0e"
 }
