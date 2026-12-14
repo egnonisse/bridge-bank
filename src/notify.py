@@ -11,6 +11,7 @@ from __future__ import annotations
 import logging
 import re
 import sys
+from uuid import uuid4
 from datetime import datetime, timedelta
 
 import requests
@@ -82,20 +83,22 @@ class TelegramNotifier:
         # dans le journal ; ce réglage n'ajoute qu'un rappel visible à la fin du message.
         self.empreinte_dans_message = empreinte_dans_message
 
-    def send(self, text: str, reprise_de: str | None = None) -> bool:
+    def send(self, text: str, reprise_de: str | None = None, *,
+             identifiant: str | None = None) -> bool:
         """Envoie le message et l'INSCRIT AU JOURNAL, avec son empreinte de version.
 
         L'ordre compte : on tente l'envoi, PUIS on inscrit le résultat réel. Un message qui
         n'est pas parti est un fait à conserver (l'alerte a bien été déclenchée, Telegram ne
         l'a pas reçue) — c'est exactement ce qu'on veut pouvoir relire trois semaines plus tard.
 
-        `reprise_de` (30/10/2026) : horodatage de l'alerte d'origine quand CE message est la
+        `reprise_de` (30/10/2026) : identifiant (anciennement horodatage) de l'alerte quand CE message est la
         reprise d'un envoi raté — c'est ce champ qui empêche de renvoyer deux fois la même.
         """
         empreinte = carte()
         envoye = self._envoyer(text + self._suffixe(empreinte))
         entree = {
             "horodatage": datetime.now().isoformat(timespec="seconds"),
+            "id": identifiant or uuid4().hex,
             "origine": _origine(),
             "envoye": envoye,
             "empreinte": empreinte,
@@ -123,7 +126,7 @@ class TelegramNotifier:
         (les entrées de reprise portent `reprise_de`), plafond par run (pas de rafale).
         Retourne les horodatages rattrapés.
         """
-        if not self.enabled:
+        if not self.enabled or max_envois <= 0:
             return []
         try:
             entrees = journal_alertes.lire()
@@ -134,9 +137,9 @@ class TelegramNotifier:
         limite = datetime.now() - timedelta(hours=age_max_heures)
         ratees = []
         for e in entrees:
-            if e.get("envoye") or not e.get("message") or not e.get("horodatage"):
+            if e.get("reprise_de") or e.get("envoye") or not e.get("message") or not e.get("horodatage"):
                 continue
-            if e["horodatage"] in deja_reprises:
+            if (e.get("id") or e["horodatage"]) in deja_reprises:
                 continue
             try:
                 if datetime.fromisoformat(str(e["horodatage"])) < limite:
@@ -149,7 +152,7 @@ class TelegramNotifier:
             quand = str(e["horodatage"])[:16].replace("T", " ")
             texte = (f"🔁 ALERTE RATTRAPÉE (l'envoi du {quand} avait échoué) :\n"
                      f"{e['message']}")
-            if self.send(texte, reprise_de=str(e["horodatage"])):
+            if self.send(texte, reprise_de=str(e.get("id") or e["horodatage"])):
                 rattrapees.append(str(e["horodatage"]))
         return rattrapees
 

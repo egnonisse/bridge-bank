@@ -186,7 +186,7 @@ def cmd_alert(args: argparse.Namespace) -> None:
             print("Aucun seuil franchi.")
         for msg in messages:
             print("🔔", msg)
-            notifier.send(msg)
+            engine.delivrer(msg)
     else:
         run_loop(api, notifier, watchlist, interval, cooldown, session_only)
 

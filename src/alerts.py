@@ -11,7 +11,10 @@ import json
 import logging
 import os
 import time
-from datetime import datetime, time as dtime
+from datetime import datetime, time as dtime, timezone
+from uuid import uuid4
+
+from .alertes import journal_alertes
 from pathlib import Path
 from typing import Optional
 
@@ -43,7 +46,15 @@ class AlertEngine:
         self.cooldown = cooldown_minutes * 60
         self.session_only = session_only
         self.respect_session = respect_session
-        self.state: dict[str, float] = self._load_state()
+        self.state = self._load_state()
+        self.pending = self.state.pop("_pending", {})
+        self.recovered = set(self.pending)
+        if self.pending:
+            # Une interruption après journalisation ne doit pas doubler l'envoi.
+            connus = {e.get("id") for e in journal_alertes.lire()}
+            for key, item in list(self.pending.items()):
+                if item["id"] in connus:
+                    self._terminer(key)
 
     # ------------------------------------------------------------------ state
     def _load_state(self) -> dict:
@@ -55,7 +66,28 @@ class AlertEngine:
         return {}
 
     def _save_state(self) -> None:
-        ecrire_json_atomique(STATE_FILE, self.state)  # P7-01 : écriture atomique
+        ecrire_json_atomique(STATE_FILE, {**self.state, "_pending": self.pending})
+
+    def _terminer(self, key):
+        self.pending.pop(key)
+        self.recovered.discard(key)
+        # Après un échec journalisé, la reprise appartient au journal.
+        self.state[key] = time.time()
+        self._save_state()
+
+    def delivrer(self, message: str) -> bool:
+        key = next(k for k, item in self.pending.items() if item["message"] == message)
+        identifiant = self.pending[key]["id"]
+        try:
+            ok = self.notifier.send(message, identifiant=identifiant)
+        except Exception:
+            self.recovered.add(key)
+            raise
+        if ok or any(e.get("id") == identifiant for e in journal_alertes.lire()):
+            self._terminer(key)
+        else:
+            self.recovered.add(key)
+        return ok
 
     # ------------------------------------------------------------- triggering
     def check_once(self) -> list[str]:
@@ -66,6 +98,14 @@ class AlertEngine:
         if self.respect_session and self.session_only and not self._in_session():
             return messages
 
+        for key in list(self.recovered):
+            item = self.pending[key]
+            if time.time() - item["date"] <= 48 * 3600:
+                messages.append(item["message"])
+            else:
+                del self.pending[key]
+                self._save_state()
+        self.recovered.clear()
         try:
             snapshot = self.api.market_snapshot()
         except Exception as exc:
@@ -81,10 +121,10 @@ class AlertEngine:
                 # B1-07 (lot 2) : clé SANS le prix — sinon un cours qui bouge
                 # à chaque tick change la clé et re-notifie malgré le cooldown.
                 key = f"{code}:{cond_type}"
-                if self.state.get(key, 0) > now - self.cooldown:
+                if key in self.pending or self.state.get(key, 0) > now - self.cooldown:
                     continue
-                self.state[key] = now
                 messages.append(f"🔔 *{quote.name}* ({quote.code})\n{cond}")
+                self.pending[key] = {"message": messages[-1], "date": now, "id": uuid4().hex}
         self._save_state()
         return messages
 
@@ -107,8 +147,8 @@ class AlertEngine:
 
     # ---------------------------------------------------------------- session
     def _in_session(self) -> bool:
-        """Séance BRVM : lundi-vendredi, ~09:00-15:00 heure d'Abidjan (UTC)."""
-        now = datetime.now()
+        """Séance BRVM : lundi-vendredi, 08:30-16:00 heure d'Abidjan (UTC)."""
+        now = datetime.now(timezone.utc)
         if now.weekday() >= 5:
             return False
         open_t, close_t = dtime(8, 30), dtime(16, 0)
@@ -133,7 +173,8 @@ def run_loop(
         messages = engine.check_once()
         for msg in messages:
             log.info("ALERTE: %s", msg)
-            notifier.send(msg)
-        if max_runs is not None:
+            if not engine.delivrer(msg):
+                log.warning("Livraison non confirmée")
+        if max_runs is not None and runs >= max_runs:
             break
         time.sleep(interval)
