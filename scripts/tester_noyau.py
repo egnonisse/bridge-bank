@@ -69,7 +69,7 @@ def main():
         print(f"    rendement TOTAL (dividendes reinvestis) : "
               f"{r.rendement_total_pct:>+8.2f} %")
         print(f"      dont sans reinvestir les dividendes   : "
-              f"{r.rendement_vs_prix_seul_pct:>+8.2f} %")
+              f"{r.rendement_sans_reinvestissement_pct:>+8.2f} %")
         print(f"    dividendes encaisses                    : "
               f"{r.dividendes_totaux:>12,.0f} F  "
               f"({r.revenu_annuel_pct:.2f} % du capital par an)")

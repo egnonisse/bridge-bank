@@ -52,6 +52,8 @@ class Position:
     dividendes_encaisses: float = 0.0
     actions_rachetees: float = 0.0
     reinvestissements: int = 0
+    achats: dict[str, float] = field(default_factory=dict)
+    dividendes_sans_reinvestissement: float = 0.0
 
     def valeur(self, cours: float) -> float:
         return self.actions * cours
@@ -72,6 +74,8 @@ class ResultatNoyau:
     dividendes_totaux: float = 0.0
     rendement_total_pct: float = 0.0
     rendement_vs_prix_seul_pct: float = 0.0
+    rendement_sans_reinvestissement_pct: float = 0.0
+    liquidites: float = 0.0
     revenu_annuel_pct: float = 0.0
     drawdown_max_pct: float = 0.0
     nb_titres: int = 0
@@ -110,7 +114,7 @@ def simuler_position(barres: list, dividendes: list[dict], date_entree: str,
         return None
     i1 = None
     for k in range(len(dates) - 1, -1, -1):
-        if dates[k] <= date_sortie:
+        if dates[k] <= date_sortie and closes[k] > 0:
             i1 = k
             break
     if i1 is None or i1 <= i0:
@@ -123,8 +127,8 @@ def simuler_position(barres: list, dividendes: list[dict], date_entree: str,
                    actions=capital / cours_entree, capital_initial=capital)
 
     # Dividendes detaches pendant la detention, dans l'ordre
-    for d in dividendes or []:
-        dx = d.get("ex_date", "")
+    for d in sorted(dividendes or [], key=lambda x: x.get("ex_date") or ""):
+        dx = d.get("ex_date") or ""
         if not (dates[i0] < dx <= dates[i1]):
             continue
         ic = _index_dates(dates, dx)
@@ -136,6 +140,8 @@ def simuler_position(barres: list, dividendes: list[dict], date_entree: str,
         net = pos.actions * d["montant"] * (1 - IRVM)
         pos.dividendes_encaisses += net
         nouvelles = net / cours_j
+        pos.dividendes_sans_reinvestissement += capital / cours_entree * d["montant"] * (1 - IRVM)
+        pos.achats[dates[ic]] = pos.achats.get(dates[ic], 0.0) + nouvelles
         pos.actions += nouvelles
         pos.actions_rachetees += nouvelles
         pos.reinvestissements += 1
@@ -161,6 +167,13 @@ def _drawdown_max(barres: list, i0: int, i1: int) -> float:
     return pire
 
 
+def _ouverture(hist, debut, fin):
+    """Première séance commune au calendrier, sans exiger de cotations futures."""
+    return min((jour for barres in hist.values() for barre in barres
+                if debut <= (jour := str(barre.date)[:10]) <= fin and barre.close > 0),
+               default=None)
+
+
 def backtester_noyau(hist: dict, hf: dict, date_debut: str, date_fin: str,
                      capital: float = 1_000_000.0) -> ResultatNoyau:
     """Simule le noyau : selection a date_debut, conservation jusqu'a date_fin.
@@ -173,7 +186,11 @@ def backtester_noyau(hist: dict, hf: dict, date_debut: str, date_fin: str,
     res = ResultatNoyau(date_debut=date_debut, date_fin=date_fin,
                         capital_initial=capital)
 
-    # 1. Selection point-in-time
+    if capital <= 0:
+        raise ValueError("Capital positif requis")
+    res.valeur_finale = res.liquidites = capital
+    ouverture = _ouverture(hist, date_debut, date_fin)
+    # Sélection sur les seuls titres cotés à la première séance.
     retenus = []
     for code, barres in hist.items():
         t = hf.get(code)
@@ -181,7 +198,7 @@ def backtester_noyau(hist: dict, hf: dict, date_debut: str, date_fin: str,
             continue
         dates = [str(getattr(b, "date", ""))[:10] for b in barres]
         i0 = _index_dates(dates, date_debut)
-        if i0 is None or i0 >= len(barres) - 30:
+        if i0 is None or dates[i0] != ouverture or not barres[i0].close:
             continue
         cours = float(getattr(barres[i0], "close", 0) or 0)
         if not cours:
@@ -220,14 +237,14 @@ def backtester_noyau(hist: dict, hf: dict, date_debut: str, date_fin: str,
     res.dividendes_totaux = sum(p.dividendes_encaisses for p in positions)
 
     # 3. Valeur finale — on evalue chaque ligne au dernier cours disponible
-    valeur_totale = 0.0
-    valeur_sans_div = 0.0
+    res.liquidites = part * (len(retenus) - len(positions))
+    valeur_totale = valeur_prix = res.liquidites
     for p in positions:
         barres = hist[p.code]
         dates = [str(getattr(b, "date", ""))[:10] for b in barres]
         i1 = None
         for k in range(len(dates) - 1, -1, -1):
-            if dates[k] <= date_fin:
+            if dates[k] <= date_fin and barres[k].close > 0:
                 i1 = k
                 break
         if i1 is None:
@@ -238,7 +255,7 @@ def backtester_noyau(hist: dict, hf: dict, date_debut: str, date_fin: str,
         valeur_totale += p.valeur(cours_fin)
         # Ce que la ligne vaudrait SANS reinvestir les dividendes
         actions_init = p.capital_initial / p.cours_entree
-        valeur_sans_div += actions_init * cours_fin + p.dividendes_encaisses
+        valeur_prix += actions_init * cours_fin
         res.detail_par_titre[p.code] = {
             "cours_entree": p.cours_entree,
             "cours_fin": cours_fin,
@@ -250,7 +267,9 @@ def backtester_noyau(hist: dict, hf: dict, date_debut: str, date_fin: str,
     res.valeur_finale = valeur_totale
     if capital:
         res.rendement_total_pct = (valeur_totale / capital - 1) * 100
-        res.rendement_vs_prix_seul_pct = (valeur_sans_div / capital - 1) * 100
+        res.rendement_vs_prix_seul_pct = (valeur_prix / capital - 1) * 100
+        coupons = sum(p.dividendes_sans_reinvestissement for p in positions)
+        res.rendement_sans_reinvestissement_pct = ((valeur_prix + coupons) / capital - 1) * 100
 
     # 4. Revenu annuel : dividendes / capital / duree
     try:
@@ -263,12 +282,12 @@ def backtester_noyau(hist: dict, hf: dict, date_debut: str, date_fin: str,
 
     # 5. Drawdown maximal du portefeuille (somme des lignes au fil du temps)
     res.drawdown_max_pct = _drawdown_portefeuille(hist, positions,
-                                                  date_debut, date_fin) * 100
+                                                  date_debut, date_fin, res.liquidites) * 100
     return res
 
 
 def _drawdown_portefeuille(hist: dict, positions: list[Position],
-                           date_debut: str, date_fin: str) -> float:
+                           date_debut: str, date_fin: str, liquidites: float = 0.0) -> float:
     """Drawdown du portefeuille reconstitue (cours + actions detenues).
 
     ATTENTION — le piege qui a fausse la premiere mesure
@@ -293,22 +312,27 @@ def _drawdown_portefeuille(hist: dict, positions: list[Position],
         return 0.0
     toutes = sorted({d for s in series.values() for d in s
                      if date_debut <= d <= date_fin})
-    if len(toutes) < 30:
+    if len(toutes) < 2:
         return 0.0
 
     # Derniere cote connue par titre, mise a jour au fil du temps
     derniere: dict[str, float] = {}
     pic = 0.0
     pire = 0.0
+    quantites = {p.code: p.capital_initial / p.cours_entree for p in positions}
     for d in toutes:
-        v = 0.0
+        v = liquidites
         for p in positions:
+            if d < p.date_entree:
+                v += p.capital_initial
+                continue
+            quantites[p.code] += p.achats.get(d, 0.0)
             c = series[p.code].get(d)
             if c:
                 derniere[p.code] = c
             cours_connu = derniere.get(p.code)
             if cours_connu:
-                v += p.actions * cours_connu
+                v += quantites[p.code] * cours_connu
         if v > pic:
             pic = v
         if pic:
@@ -331,14 +355,12 @@ def panier_aleatoire_noyau(hist: dict, hf: dict, nb_titres: int,
     from ..analyse.fondamentaux_historiques import fondamentaux_a_la_date
 
     rng = random.Random(graine)
-    # Univers : titres disposant d'un historique couvrant la periode
+    ouverture = _ouverture(hist, date_debut, date_fin)
     univers = []
     for code, barres in hist.items():
         dates = [str(getattr(b, "date", ""))[:10] for b in barres]
         i0 = _index_dates(dates, date_debut)
-        if i0 is None or i0 >= len(barres) - 30:
-            continue
-        if dates[-1] < date_fin and len(dates) < 200:
+        if i0 is None or dates[i0] != ouverture or not barres[i0].close:
             continue
         univers.append(code)
     if len(univers) < nb_titres:
@@ -360,7 +382,7 @@ def panier_aleatoire_noyau(hist: dict, hf: dict, nb_titres: int,
             dates = [str(getattr(b, "date", ""))[:10] for b in hist[code]]
             i1 = None
             for k in range(len(dates) - 1, -1, -1):
-                if dates[k] <= date_fin:
+                if dates[k] <= date_fin and hist[code][k].close > 0:
                     i1 = k
                     break
             if i1 is None:
