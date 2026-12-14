@@ -4,6 +4,8 @@ from src.strategie.noyau_check import evaluate_noyau_candidate
 
 
 def _mock_fund(monkeypatch, per: float, dps: float):
+    monkeypatch.setattr("src.collecte.dividend_history.dividend_filters",
+                        lambda *_: dict(ok=True, notes=[], reasons=[]))
     monkeypatch.setattr("src.strategie.noyau_check.get_fundamentals",
                         lambda code: {"per": per, "dps": dps})
 
@@ -39,3 +41,10 @@ def test_silence_per_trop_haut(monkeypatch):
 def test_silence_pas_de_dividende(monkeypatch):
     _mock_fund(monkeypatch, per=8.0, dps=None)
     assert evaluate_noyau_candidate("ZZZ", 30000.0) is None
+
+
+def test_source_indisponible_bloque_alerte(monkeypatch):
+    _mock_fund(monkeypatch, per=11.7, dps=2606.0)
+    monkeypatch.setattr("src.collecte.dividend_history.dividend_filters",
+                        lambda *_: dict(ok=False, notes=[], reasons=["indisponible"]))
+    assert evaluate_noyau_candidate("SGBC", 38950.0) is None
