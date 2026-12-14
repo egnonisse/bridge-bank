@@ -1,0 +1,58 @@
+====================================================================================================
+  LE NOYAU APPORTE-T-IL PLUS DE REVENU QU'UN PANIER ALEATOIRE ?
+====================================================================================================
+
+  Capital : 1,000,000 F · periode jusqu'au 2026-12-11
+  Mesure : dividendes encaisses en % du capital initial PAR AN
+
+----------------------------------------------------------------------------------------------------
+  COHORTE 2022-01-03   (6 titres)
+----------------------------------------------------------------------------------------------------
+    noyau              :   10.70 %/an   (     525,883 F encaisses)
+    panier aleatoire   :    8.20 %/an   (mediane de 100 tirages)
+    avantage           :   +2.49 pts
+    p (part des tirages faisant aussi bien ou mieux) : 0.180
+----------------------------------------------------------------------------------------------------
+  COHORTE 2023-01-03   (14 titres)
+----------------------------------------------------------------------------------------------------
+    noyau              :    9.35 %/an   (     366,066 F encaisses)
+    panier aleatoire   :    8.38 %/an   (mediane de 100 tirages)
+    avantage           :   +0.97 pts
+    p (part des tirages faisant aussi bien ou mieux) : 0.290
+----------------------------------------------------------------------------------------------------
+  COHORTE 2024-01-02   (16 titres)
+----------------------------------------------------------------------------------------------------
+    noyau              :    9.05 %/an   (     263,969 F encaisses)
+    panier aleatoire   :    8.25 %/an   (mediane de 100 tirages)
+    avantage           :   +0.80 pts
+    p (part des tirages faisant aussi bien ou mieux) : 0.270
+----------------------------------------------------------------------------------------------------
+  COHORTE 2025-01-02   (22 titres)
+----------------------------------------------------------------------------------------------------
+    noyau              :   12.33 %/an   (     236,343 F encaisses)
+    panier aleatoire   :    8.67 %/an   (mediane de 100 tirages)
+    avantage           :   +3.66 pts
+    p (part des tirages faisant aussi bien ou mieux) : 0.000
+
+====================================================================================================
+  SYNTHESE
+====================================================================================================
+
+  Cohorte          noyau %/an   hasard %/an   avantage        p
+  --------------------------------------------------------------
+  2022-01-03           10.70%         8.20%     +2.49pt    0.180
+  2023-01-03            9.35%         8.38%     +0.97pt    0.290
+  2024-01-02            9.05%         8.25%     +0.80pt    0.270
+  2025-01-02           12.33%         8.67%     +3.66pt    0.000
+
+  Moyenne noyau  : 10.36 %/an
+  Moyenne hasard : 8.38 %/an
+  Ecart          : +1.98 pts
+  Cohortes ou l'avantage est significatif (p<0,05) : 1/4
+
+====================================================================================================
+  🟡 LE NOYAU APPORTE PLUS DE REVENU (+1.98 pt), MAIS L'AVANTAGE
+     N'EST PAS ETABLI : sur ce nombre de cohortes, l'ecart pourrait relever
+     du hasard. Direction favorable, preuve insuffisante — ne pas conclure.
+     (significatif sur 1/4 cohortes seulement)
+====================================================================================================

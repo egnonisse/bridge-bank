@@ -1,0 +1,22 @@
+Rejeu des chiffres publiés — 2026-12-14
+Référence : audit/preuves/chiffres_reference.json
+Durée : 7.2 min
+
+ÉCARTS DÉTECTÉS :
+  ✗ entree_progressive.observations : 44046 != référence 43227
+  ✗ rebalancement.10ans.hold : 1.1139 != référence 1.3175
+  ✗ rebalancement.10ans.rebalance : 1.3202 != référence 1.4019
+  ✗ rebalancement.10ans.contrarian : 1.3401 != référence 1.4551
+  ✗ detachements.n : 181 != référence 182
+  ✗ detachements.baisse_mediane_pct : -3.571 != référence -3.564
+  ✗ detachements.capture_mediane_pct : 3.295 != référence 3.433
+  ✗ detachements.perte_pct_cas : 19.9 != référence 18.7
+  ✗ detachements.ratio_signal_bruit : 2.34 != référence 2.35
+  ✗ attribution.noyau.rendement_pct : 298.8 != référence 203.0
+  ✗ attribution.noyau.exposition_pct : 70.0 != référence 87.3
+  ✗ attribution.normalise.renforcement : -30.8 != référence -16.1
+  ✗ attribution.normalise.paliers : -100.4 != référence -42.9
+  ✗ attribution.normalise.strategie_complete : -116.8 != référence -54.4
+  ✗ paliers_3_regles.paliers : -14.94 != référence -16.05
+  ✗ paliers_3_regles.stop : -3.37 != référence -3.65
+  ✗ paliers_3_regles.suiveur : -11.86 != référence -12.81

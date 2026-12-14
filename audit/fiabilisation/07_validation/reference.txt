@@ -1,0 +1,12 @@
+Référence initiale 6d50e364112061d47a4e01a189874e837988dc03
+Python 3.12.6
+requests 2.34.2
+pyyaml 6.0.3
+pymupdf 1.28.2
+urllib3 2.8.0
+pytest 9.1.1
+aa06f029ec73c4bd4089573958c006320068749e468f87db532d6ad05444cb1c data/history_clean.pkl
+6390bd1c76c154ad0c62d1b591682cd8a5926906d0642e607d2a0975078203a5 data/fondamentaux_historiques.json
+e7298353d79f1ee7b46852529b7d7ff819c20c6c59fa48a3c11314423c87e3a5 data/divisions_officielles.json
+c9c145c47bdcf953364ec485e17e43239c2ec9c6fc6a34135e130215f67790b1 data/brvm_28ans_ajuste.json
+137e7de890d27759cf8b7dfe8ef320f37eaa1c72e02f4277d11653d4e764f26c audit/preuves/chiffres_reference.json

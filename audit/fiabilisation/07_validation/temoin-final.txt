@@ -1,0 +1,114 @@
+================================================================================================
+  LE NOYAU (buy & hold + dividendes reinvestis) BAT-IL LE HASARD ?
+================================================================================================
+
+  Capital de reference : 1,000,000 F par cohorte
+  Fin de periode       : 2026-12-11
+  Duree                : 3 a 4 ans selon la cohorte
+
+------------------------------------------------------------------------------------------------
+  COHORTE 2022-01-03   6 titres selectionnes
+------------------------------------------------------------------------------------------------
+    rendement TOTAL (dividendes reinvestis) :  +134.14 %
+      dont sans reinvestir les dividendes   :  +123.18 %
+    dividendes encaisses                    :      525,883 F  (10.70 % du capital par an)
+    reinvestissements                       :           22
+    drawdown maximal du portefeuille        :   -28.71 %
+    panier ALEATOIRE (mediane, 100 tirages) :  +162.17 %
+    avantage vs hasard                      :   -28.03 pts   p = 0.660
+    composition : CABC, STAC, TTLS, FTSC, TTLC, BOAN
+------------------------------------------------------------------------------------------------
+  COHORTE 2022-07-01   7 titres selectionnes
+------------------------------------------------------------------------------------------------
+    rendement TOTAL (dividendes reinvestis) :  +175.39 %
+      dont sans reinvestir les dividendes   :  +154.25 %
+    dividendes encaisses                    :      588,516 F  (13.32 % du capital par an)
+    reinvestissements                       :           26
+    drawdown maximal du portefeuille        :   -19.33 %
+    panier ALEATOIRE (mediane, 100 tirages) :  +153.43 %
+    avantage vs hasard                      :   +21.96 pts   p = 0.280
+    composition : ECOC, SNTS, SGBC, CABC, FTSC, SDSC, ONTBF
+------------------------------------------------------------------------------------------------
+  COHORTE 2023-01-03   14 titres selectionnes
+------------------------------------------------------------------------------------------------
+    rendement TOTAL (dividendes reinvestis) :  +177.84 %
+      dont sans reinvestir les dividendes   :  +155.59 %
+    dividendes encaisses                    :      366,066 F  (9.35 % du capital par an)
+    reinvestissements                       :           47
+    drawdown maximal du portefeuille        :   -15.28 %
+    panier ALEATOIRE (mediane, 100 tirages) :  +162.59 %
+    avantage vs hasard                      :   +15.25 pts   p = 0.270
+    composition : BICC, SGBC, STBC, ECOC, SNTS, SMBC, CABC, UNXC...
+------------------------------------------------------------------------------------------------
+  COHORTE 2023-07-03   17 titres selectionnes
+------------------------------------------------------------------------------------------------
+    rendement TOTAL (dividendes reinvestis) :  +135.81 %
+      dont sans reinvestir les dividendes   :  +121.40 %
+    dividendes encaisses                    :      312,969 F  (9.16 % du capital par an)
+    reinvestissements                       :           53
+    drawdown maximal du portefeuille        :   -17.17 %
+    panier ALEATOIRE (mediane, 100 tirages) :  +146.61 %
+    avantage vs hasard                      :   -10.80 pts   p = 0.760
+    composition : STBC, CABC, ECOC, SNTS, SGBC, SPHC, SMBC, UNXC...
+------------------------------------------------------------------------------------------------
+  COHORTE 2024-01-02   16 titres selectionnes
+------------------------------------------------------------------------------------------------
+    rendement TOTAL (dividendes reinvestis) :  +137.54 %
+      dont sans reinvestir les dividendes   :  +128.04 %
+    dividendes encaisses                    :      263,969 F  (9.05 % du capital par an)
+    reinvestissements                       :           43
+    drawdown maximal du portefeuille        :   -22.21 %
+    panier ALEATOIRE (mediane, 100 tirages) :  +132.32 %
+    avantage vs hasard                      :    +5.22 pts   p = 0.410
+    composition : SPHC, NSBC, SHEC, CABC, SGBC, SNTS, SDCC, ECOC...
+------------------------------------------------------------------------------------------------
+  COHORTE 2024-07-01   20 titres selectionnes
+------------------------------------------------------------------------------------------------
+    rendement TOTAL (dividendes reinvestis) :  +142.55 %
+      dont sans reinvestir les dividendes   :  +133.17 %
+    dividendes encaisses                    :      226,391 F  (9.37 % du capital par an)
+    reinvestissements                       :           45
+    drawdown maximal du portefeuille        :   -21.93 %
+    panier ALEATOIRE (mediane, 100 tirages) :  +133.08 %
+    avantage vs hasard                      :    +9.47 pts   p = 0.210
+    composition : BOAM, STBC, BICC, CBIBF, NSBC, SHEC, CABC, BOAS...
+------------------------------------------------------------------------------------------------
+  COHORTE 2025-01-02   22 titres selectionnes
+------------------------------------------------------------------------------------------------
+    rendement TOTAL (dividendes reinvestis) :  +135.31 %
+      dont sans reinvestir les dividendes   :  +131.07 %
+    dividendes encaisses                    :      236,343 F  (12.33 % du capital par an)
+    reinvestissements                       :           41
+    drawdown maximal du portefeuille        :   -21.83 %
+    panier ALEATOIRE (mediane, 100 tirages) :  +145.57 %
+    avantage vs hasard                      :   -10.27 pts   p = 0.720
+    composition : BOAM, STBC, CBIBF, BOABF, BOAS, CABC, BOAB, BOAC...
+
+================================================================================================
+  SYNTHESE
+================================================================================================
+
+  Cohorte        titres     total    hasard  avantage       p  revenu/an    ddmax
+  --------------------------------------------------------------------------------------
+  2022-01-03          6    134.1%    162.2%    -28.0pts   0.660     10.70%   -28.7%
+  2022-07-01          7    175.4%    153.4%    +22.0pts   0.280     13.32%   -19.3%
+  2023-01-03         14    177.8%    162.6%    +15.3pts   0.270      9.35%   -15.3%
+  2023-07-03         17    135.8%    146.6%    -10.8pts   0.760      9.16%   -17.2%
+  2024-01-02         16    137.5%    132.3%     +5.2pts   0.410      9.05%   -22.2%
+  2024-07-01         20    142.6%    133.1%     +9.5pts   0.210      9.37%   -21.9%
+  2025-01-02         22    135.3%    145.6%    -10.3pts   0.720     12.33%   -21.8%
+
+  Moyenne : noyau +148.4 %  contre hasard +148.0 %  → AVANTAGE de 0.4 pts
+  Revenu annuel moyen encaisse : 10.47 % du capital
+  Cohortes ou le noyau bat le hasard de facon significative : 0/7
+
+  RAPPEL DE LECTURE
+  -----------------
+  1. La periode (2022-2026) est HAUSSIERE : un panier aleatoire y
+     performe bien. Ne pas battre le hasard ici ne condamne PAS le
+     noyau — ca dit que le marche monte, pas que la selection est nulle.
+  2. Le noyau vise un REVENU regulier, pas la surperformance. Le
+     chiffre a regarder est 'revenu/an', pas l'ecart au hasard.
+  3. 2020 (krach COVID) n'est pas couverte : la ou un noyau
+     defensif se distingue vraiment, on ne peut pas la mesurer.
+================================================================================================
