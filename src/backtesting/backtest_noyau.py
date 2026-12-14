@@ -319,14 +319,15 @@ def _drawdown_portefeuille(hist: dict, positions: list[Position],
     derniere: dict[str, float] = {}
     pic = 0.0
     pire = 0.0
-    quantites = {p.code: p.capital_initial / p.cours_entree for p in positions}
+    achats = {p.code: getattr(p, "achats", {}) for p in positions}
+    quantites = {p.code: p.actions - sum(achats[p.code].values()) for p in positions}
     for d in toutes:
         v = liquidites
         for p in positions:
-            if d < p.date_entree:
+            if d < getattr(p, "date_entree", date_debut):
                 v += p.capital_initial
                 continue
-            quantites[p.code] += p.achats.get(d, 0.0)
+            quantites[p.code] += achats[p.code].get(d, 0.0)
             c = series[p.code].get(d)
             if c:
                 derniere[p.code] = c
@@ -352,8 +353,6 @@ def panier_aleatoire_noyau(hist: dict, hf: dict, nb_titres: int,
     comparer le noyau a des paniers sans dividendes reviendrait a se donner
     raison d'avance.
     """
-    from ..analyse.fondamentaux_historiques import fondamentaux_a_la_date
-
     rng = random.Random(graine)
     ouverture = _ouverture(hist, date_debut, date_fin)
     univers = []
@@ -367,28 +366,19 @@ def panier_aleatoire_noyau(hist: dict, hf: dict, nb_titres: int,
         return []
 
     part = capital / nb_titres
+    # Une ligne identique dans deux tirages a les mêmes flux.
+    valeurs = {}
+    for code in univers:
+        t = hf.get(code)
+        position = simuler_position(hist[code], t.dividendes if t else [],
+                                    date_debut, date_fin, part)
+        valeurs[code] = part
+        if position is not None:
+            dernier = next(b.close for b in reversed(hist[code])
+                           if str(b.date)[:10] <= date_fin and b.close > 0)
+            valeurs[code] = position.valeur(dernier)
     resultats = []
     for _ in range(tirages):
-        tir = rng.sample(univers, nb_titres)
-        total = 0.0
-        for code in tir:
-            t = hf.get(code)
-            p = simuler_position(hist[code],
-                                 t.dividendes if t else [],
-                                 date_debut, date_fin, part)
-            if p is None:
-                total += part
-                continue
-            dates = [str(getattr(b, "date", ""))[:10] for b in hist[code]]
-            i1 = None
-            for k in range(len(dates) - 1, -1, -1):
-                if dates[k] <= date_fin and hist[code][k].close > 0:
-                    i1 = k
-                    break
-            if i1 is None:
-                total += part
-                continue
-            cf = float(getattr(hist[code][i1], "close", 0) or 0)
-            total += p.valeur(cf) if cf else part
+        total = sum(valeurs[code] for code in rng.sample(univers, nb_titres))
         resultats.append((total / capital - 1) * 100)
     return resultats
