@@ -40,7 +40,7 @@ Les titres doivent coter dès la première séance disponible. Cette convention 
 
 ## Reproduction
 
-Exécuter à la racine avec le Python du projet. Pour les tests et le rejeu, travailler sur une copie avec données et sans fichier .env. Le rejeu écrit des sorties dans data et audit/preuves.
+Exécuter à la racine avec le Python du projet. Pour les tests et le rejeu, travailler sur une copie avec données et sans fichier .env. Les six mesures sont exécutées en répertoire temporaire. Seul le rapport est déposé dans audit/preuves.
 
 ```powershell
 python -m pytest -q
@@ -58,8 +58,6 @@ Le contrôle financier retourne 1 tant qu'une anomalie est signalée. Les nouvea
 
 ## Validation et écarts publiés
 
-- 654 tests standards réussis sur une copie indépendante. Le test long est sélectionné séparément. Les contrôles des chemins, de la configuration et des 239 paramètres sont conformes.
-- Le [rapport de rejeu du 14 décembre](audit/preuves/verification_chiffres_2026-12-14.txt) recense **17 écarts** avec la référence du 13 octobre. L'entrée progressive passe de 43 227 à 44 046 observations. On compte également trois écarts sur le rééquilibrage, cinq sur les détachements, cinq sur l'attribution et trois sur les sorties par paliers. La validation longue ne présente pas d'écart enregistré.
-- Le contrôle des références gelées vérifie les fichiers archivés. Le test long relance les scripts sur les entrées actuelles. Les références restent inchangées. Il manque les versions exactes des entrées d'octobre pour attribuer chaque différence au code ou aux données. L'attribution utilise un autre moteur que le noyau corrigé. Revoir en priorité la cohérence des unités et la liste des titres à chaque date.
-- L'ancien calcul des sorties a atteint la limite de 1 800 secondes. La version limitée aux séances du trade passe 12 contrôles d'équivalence. Le test long travaille en répertoire temporaire et ne recopie que le rapport. Une exécution directe de `scripts/verifier_chiffres_publies.py` peut toujours réécrire les fichiers de mesure.
+- 657 tests standards et le rejeu historique complet réussis. Les [17 écarts sont rapprochés](audit/preuves/rapprochement_20261214.md) avec une reconstruction du périmètre d'octobre. La référence publiée reste inchangée.
+- Le rejeu par défaut vérifie les chiffres publiés. La commande `python scripts/verifier_chiffres_publies.py --courant` mesure séparément la dérive du cache actuel et renvoie 1 en cas de différence. Les unités de l'attribution courante restent à harmoniser avant toute nouvelle publication.
 - Dans le dossier des mesures, `mesures.csv` précède la correction SNTS, `risque.csv` l'intègre et `risque-final.csv` ajoute l'isolement ETIT. Les fichiers `temoin-final.txt` et `revenu-final.txt` donnent les comparaisons. `reference.txt` identifie les versions et empreintes des entrées.

@@ -1,0 +1,8 @@
+Rejeu des chiffres publiés — 2026-12-14 — suiveur
+Référence : audit/preuves/chiffres_reference.json
+Durée : 4.0 min
+
+ÉCARTS DÉTECTÉS :
+  ✗ paliers_3_regles.paliers : -15.87 != référence -16.05
+  ✗ paliers_3_regles.stop : -3.64 != référence -3.65
+  ✗ paliers_3_regles.suiveur : -12.67 != référence -12.81

@@ -1,33 +1,18 @@
-"""Rejeu des chiffres publiés — la version AUTOMATISÉE de la vérification du 12/10/2026.
+"""Rejouer les six publications sur le périmètre reconstitué du 9 octobre 2026.
 
-POURQUOI CE SCRIPT
-------------------
-Les chiffres qui fondent des décisions (l'attribution des paliers, −45,4 pt — invariant B1)
-étaient re-vérifiés à la main : on rejouait les scripts, on relisait les sorties, on
-comparait de tête. Ici, la comparaison est PROGRAMMÉE : chaque valeur rejouée est
-confrontée à `audit/preuves/chiffres_reference.json`, et tout écart est signalé
-(code de sortie 1).
-
-CE QU'IL FAIT
--------------
-  1. rejoue les 6 scripts de mesure EN SÉRIE (jamais en parallèle) ;
-  2. relit les sorties JSON et les lignes clés des sorties texte ;
-  3. compare à la référence ; écrit un rapport daté dans `audit/preuves/` ;
-  4. code de sortie 0 (tout colle) ou 1 (au moins un écart).
-
-PORTÉE, LIMITES ET PRÉCAUTIONS
-------------------------------
-  - ~15 minutes : à la demande (`pytest -m preuve` le déclenche), PAS à chaque poussée —
-    le crochet pre-push ne fait que les filets rapides, exprès.
-  - **Les scripts de mesure réécrivent `data/` : c'est leur fonction.** Après un rejeu
-    propre, `git diff data/` doit être VIDE si les chiffres n'ont pas bougé. Si un écart
-    apparaît, les nouveaux fichiers SONT la mesure : à examiner (et à acter dans la
-    référence), jamais à écraser en silence.
-  - Un chiffre qui ne se reproduit pas n'est pas « faux » : c'est un défaut de traçabilité
-    qu'on consigne, puis on passe au suivant.
+Avec --courant, comparer les données actives à la référence publiée.
+Seul le rapport daté est conservé. Les calculs sont isolés dans un dossier temporaire.
+Code retour 1 si les valeurs diffèrent. Aucune actualisation automatique de la référence.
 """
 from __future__ import annotations
 
+import argparse
+from datetime import datetime
+from functools import partial
+import gzip
+import hashlib
+import shutil
+import tempfile
 import json
 import re
 import subprocess
@@ -36,23 +21,21 @@ import time
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
+if __name__ == "__main__":
+    sys.path.insert(0, str(RACINE))
 REFERENCE = RACINE / "audit" / "preuves" / "chiffres_reference.json"
 
 
-def _lancer(script: str, timeout: int = 1800) -> subprocess.CompletedProcess:
+def _lancer(script: str, timeout: int = 1800, *, racine: Path = RACINE) -> subprocess.CompletedProcess:
     """Exécute un script du projet et retourne sa sortie (série : un seul à la fois)."""
     resultat = subprocess.run(
-        [sys.executable, str(RACINE / "scripts" / script)],
+        [sys.executable, str(racine / "scripts" / script)],
         capture_output=True, text=True, encoding="utf-8", errors="replace",
-        cwd=str(RACINE), timeout=timeout,
+        cwd=str(racine), timeout=timeout,
     )
     if resultat.returncode:
         raise RuntimeError(f"{script} a échoué ({resultat.returncode}) : {resultat.stderr[-1200:]}")
     return resultat
-
-
-def _lire_sortie(chemin_relatif: str) -> dict:
-    return json.loads((RACINE / chemin_relatif).read_text(encoding="utf-8"))
 
 
 def _comparer_num(nom: str, valeur, attendu, ecarts: list[str], tolerance: float = 1e-6):
@@ -73,7 +56,63 @@ def _pourcentages(ligne: str) -> list[float]:
     return [float(x) for x in re.findall(r"(\d+(?:\.\d+)?)%", ligne)]
 
 
+ARCHIVE = REFERENCE.parent / "entrees_20261009"
+
+
+def _lire_archive(dossier: Path, nom: str):
+    empreintes = json.loads((dossier / "sha256.json").read_text(encoding="utf-8"))
+    contenu = gzip.decompress((dossier / nom).read_bytes())
+    if hashlib.sha256(contenu).hexdigest() != empreintes[nom]:
+        raise ValueError(f"Empreinte incorrecte pour {nom}")
+    return json.loads(contenu)
+
+
+def _preparer(dossier: Path, courant: bool):
+    from src.collecte.history_io import charger_cache, ecrire_cache
+    from src.domaine.models import HistoryBar
+    from src.infrastructure.paths import HISTORY_CACHE, chemin_data
+
+    for nom in ("scripts", "src"):
+        shutil.copytree(RACINE / nom, dossier / nom, ignore=shutil.ignore_patterns("__pycache__"))
+    donnees = dossier / "data"
+    donnees.mkdir()
+    if courant:
+        cours = charger_cache(HISTORY_CACHE)
+    else:
+        series = _lire_archive(ARCHIVE, "cours.json.gz")
+        cours = {code: [HistoryBar(datetime.fromisoformat(jour), *valeurs)
+                        for jour, *valeurs in lignes] for code, lignes in series.items()}
+        if len(cours) != 47 or max(b.date.date().isoformat() for s in cours.values()
+                                   for b in s) != "2026-10-09":
+            raise ValueError("Périmètre historique inattendu")
+    if not cours:
+        raise ValueError("Historique vide")
+    ecrire_cache(donnees / HISTORY_CACHE.name, cours)
+    for nom in ("fondamentaux_historiques.json", "brvm_28ans_ajuste.json", "divisions_officielles.json"):
+        if courant:
+            shutil.copy2(chemin_data(nom), donnees)
+        else:
+            contenu = _lire_archive(ARCHIVE, nom + ".gz")
+            (donnees / nom).write_text(json.dumps(contenu), encoding="utf-8")
+
+
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--courant", action="store_true",
+                        help="Mesurer la dérive du cache actif par rapport à octobre")
+    options = parser.parse_args()
+    with tempfile.TemporaryDirectory(prefix="brvm-rejeu-") as tmp:
+        dossier = Path(tmp)
+        _preparer(dossier, options.courant)
+        return _mesurer(dossier, "courant" if options.courant else "octobre_2026")
+
+
+def _mesurer(dossier: Path, profil: str) -> int:
+    lancer = partial(_lancer, racine=dossier)
+
+    def lire(chemin):
+        return json.loads((dossier / chemin).read_text(encoding="utf-8"))
+
     ref = json.loads(REFERENCE.read_text(encoding="utf-8"))
     debut = time.time()
     ecarts: list[str] = []
@@ -85,15 +124,15 @@ def main() -> int:
 
     # ── 1. entrée progressive ────────────────────────────────────────────────
     note("── tester_entree_progressive.py")
-    r = _lancer("tester_entree_progressive.py")
+    r = lancer("tester_entree_progressive.py")
     _comparer_num("entree_progressive.observations",
-                  _lire_sortie(ref["entree_progressive"]["sortie"]).get("observations"),
+                  lire(ref["entree_progressive"]["sortie"]).get("observations"),
                   ref["entree_progressive"]["observations"], ecarts)
 
     # ── 2. renforcement (28 ans) ─────────────────────────────────────────────
     note("── validation_longue.py")
-    _lancer("validation_longue.py")
-    sortie = _lire_sortie(ref["renforcement"]["sortie"])
+    lancer("validation_longue.py")
+    sortie = lire(ref["renforcement"]["sortie"])
     _comparer_num("renforcement.observations", sortie.get("observations"),
                   ref["renforcement"]["observations"], ecarts)
     _comparer_num("renforcement.seuil", sortie.get("seuil"),
@@ -103,16 +142,16 @@ def main() -> int:
 
     # ── 3. rebalancement ─────────────────────────────────────────────────────
     note("── tester_rebalancement.py")
-    _lancer("tester_rebalancement.py")
-    sortie = _lire_sortie(ref["rebalancement"]["sortie"])
+    lancer("tester_rebalancement.py")
+    sortie = lire(ref["rebalancement"]["sortie"])
     for mode, attendu in ref["rebalancement"]["medianes_10_ans"].items():
         _comparer_num(f"rebalancement.10ans.{mode}",
                       sortie.get("medianes", {}).get(mode, {}).get("10"), attendu, ecarts)
 
     # ── 4. détachements ──────────────────────────────────────────────────────
     note("── mesurer_detachements.py")
-    _lancer("mesurer_detachements.py")
-    sortie = _lire_sortie(ref["detachements"]["sortie"])
+    lancer("mesurer_detachements.py")
+    sortie = lire(ref["detachements"]["sortie"])
     for champ, attendu in ref["detachements"].items():
         if champ in ("script", "sortie"):
             continue
@@ -120,7 +159,7 @@ def main() -> int:
 
     # ── 5. attribution (sortie TEXTE) ────────────────────────────────────────
     note("── tester_strategie_leo.py")
-    r = _lancer("tester_strategie_leo.py")
+    r = lancer("tester_strategie_leo.py")
     texte = r.stdout
     # PIÈGE : le script publie DEUX tableaux avec les mêmes libellés de lignes — les
     # RÉSULTATS (où le 2e % est le revenu/an) puis la NORMALISATION (rendement/expo).
@@ -148,7 +187,7 @@ def main() -> int:
 
     # ── 6. paliers (3 règles, sortie TEXTE) ──────────────────────────────────
     note("── tester_paliers.py")
-    r = _lancer("tester_paliers.py")
+    r = lancer("tester_paliers.py")
     lu = {}
     for ligne in r.stdout.splitlines():
         for mode in ref["paliers_3_regles"]["ecarts_vs_duree_pt"]:
@@ -160,14 +199,14 @@ def main() -> int:
     # ── Rapport ──────────────────────────────────────────────────────────────
     duree = time.time() - debut
     date = time.strftime("%Y-%m-%d")
-    rapport = RACINE / "audit" / "preuves" / f"verification_chiffres_{date}.txt"
-    entete = (f"Rejeu des chiffres publiés — {date}\n"
+    rapport = RACINE / "audit" / "preuves" / f"verification_chiffres_{profil}_{date}.txt"
+    entete = (f"Rejeu des chiffres publiés — {date} — {profil}\n"
               f"Référence : audit/preuves/chiffres_reference.json\n"
               f"Durée : {duree / 60:.1f} min\n\n")
     if ecarts:
         corps = "ÉCARTS DÉTECTÉS :\n" + "\n".join(f"  ✗ {e}" for e in ecarts) + "\n"
         note(entete + corps + "\n✗ " + str(len(ecarts)) + " écart(s) — les nouveaux "
-             "fichiers de data/ SONT la mesure : les examiner, puis acter dans la référence.")
+             "résultats sont à examiner avant toute révision de la référence.")
     else:
         corps = "Aucun écart : toutes les valeurs rejouées correspondent à la référence.\n"
         note(entete + "✓ " + corps.strip())

@@ -15,7 +15,6 @@ cassant volontairement (fr. la note du 12/10 dans audit/chiffres_publies_verifie
 """
 import json
 import re
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -108,33 +107,11 @@ def test_le_document_de_verification_cite_les_valeurs_cles():
 # ═══════════════════ le rejeu complet (lent, à la demande) ═══════════════════════════
 
 @pytest.mark.preuve
-def test_rejeu_complet_des_chiffres_publies(tmp_path):
-    """Relance les 6 scripts de mesure et compare à la référence (~15 min).
-
-    Lancer : `pytest -m preuve -s`. Un écart => sortie 1 du script => test rouge :
-    c'est la version automatisée de la vérification manuelle du 12/10/2026."""
-    # Aucun ancien résultat, portefeuille ou fichier .env dans la copie.
-    from src.infrastructure.paths import HISTORY_CACHE, FUNDAMENTALS_HISTORIQUES, chemin_data
-
-    for dossier in ("scripts", "src"):
-        shutil.copytree(RACINE / dossier, tmp_path / dossier,
-                        ignore=shutil.ignore_patterns("__pycache__"))
-    donnees = tmp_path / "data"
-    donnees.mkdir()
-    for entree in (HISTORY_CACHE, HISTORY_CACHE.with_suffix(".pkl.sha256"),
-                   FUNDAMENTALS_HISTORIQUES, chemin_data("brvm_28ans_ajuste.json")):
-        shutil.copy2(entree, donnees)
-    preuves = tmp_path / "audit" / "preuves"
-    preuves.mkdir(parents=True)
-    cible = RACINE / "audit" / "preuves"
-    shutil.copy2(cible / "chiffres_reference.json", preuves)
+def test_rejeu_complet_des_chiffres_publies():
+    """Rejouer le périmètre publié indépendamment des cours actifs."""
     r = subprocess.run(
-        [sys.executable, str(tmp_path / "scripts" / "verifier_chiffres_publies.py")],
+        [sys.executable, str(RACINE / "scripts" / "verifier_chiffres_publies.py")],
         capture_output=True, text=True, encoding="utf-8", errors="replace",
-        cwd=str(tmp_path), timeout=3600,
+        cwd=str(RACINE), timeout=3600,
     )
-    for rapport in preuves.glob("verification_chiffres_*.txt"):
-        shutil.copy2(rapport, cible)
-    assert r.returncode == 0, (
-        "Échec du rejeu, consulter la sortie et le rapport éventuel dans audit/preuves/\n"
-        + r.stdout[-4000:] + r.stderr[-1500:])
+    assert r.returncode == 0, r.stdout[-4000:] + r.stderr[-1500:]

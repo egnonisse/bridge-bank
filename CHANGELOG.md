@@ -8,4 +8,4 @@
 - Reprise des notifications interrompues, identifiants par message, horaires UTC et nombre de cycles.
 - Ratios de risque, tests de non-régression et séparation des sorties du rejeu.
 
-Les 17 écarts historiques restent ouverts. Voir le [suivi détaillé](PLAN_IMPLEMENTATION.md).
+Le rejeu sur données historiques reconstituées résout les 17 écarts. Le mode --courant conserve la comparaison avec les données actuelles. Voir le [suivi détaillé](PLAN_IMPLEMENTATION.md).
