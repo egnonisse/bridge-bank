@@ -7,6 +7,7 @@ le schéma est allumé (ex. SCRC : panique à 75 % de la fourchette).
 Style néophyte (règle LEO 03/09) : un chiffre = sa signification,
 fait / hypothèse / décision séparés, jamais d'ordre automatique.
 """
+from ..taxation import bilan_frais
 from dataclasses import dataclass, field
 import json
 from pathlib import Path
@@ -14,7 +15,7 @@ from pathlib import Path
 from ..infrastructure.paths import DATA_DIR as DATA
 
 from ..portefeuille.format_fr import fcfa  # montants à la française (invariant E1, correction B1-02 du 12/10)
-from ..taxation import net_yield  # C4 : plus de 0,88/0,8 en dur (correction 12/10)
+from ..taxation import rendement_entree  # C4 : plus de 0,88/0,8 en dur (correction 12/10)
 from .spec_profiles import load_profiles, zone_of, zone_label, detect_schemas
 
 # Emojis / libellés par schéma
@@ -214,6 +215,8 @@ def build_fiche(code: str, name: str, closes: list,
         verdict = "PRUDENCE"
     else:
         verdict = "OUI"
+    if main == "EVEIL" and verdict != "NON":
+        verdict = "VEILLE"
 
     # fondamental connu (la fiche ne juge PAS le loyer, mais SIGNALE les
     # risques connus : payout > 100 %, PER extrême — règle LEO 25/09)
@@ -383,7 +386,7 @@ def build_message(f: FicheSpec) -> str:
 
     # fondamental connu — signalé, jamais jugé (la poche spé joue le prix)
     if b.get("dps"):
-        net = net_yield(b["dps"] / f.price) * 100 if f.price else 0
+        net = rendement_entree(b["dps"] / f.price) * 100 if f.price else 0
         fund = (f"   • 🏦 Fondamental connu : dividende {fcfa(b['dps'])}/an "
                 f"(≈ {net:.1f} % net)")
         # B2-01 appliqué à l'AFFICHAGE (13/10) : un PER indisponible (« 0.00 » de brvm.org
@@ -456,4 +459,6 @@ def build_message(f: FicheSpec) -> str:
     except (OSError, ValueError, KeyError, TypeError):
         plan_txt = ""   # une mesure indisponible ne doit JAMAIS empêcher l'alerte de partir
 
-    return head + plan_txt + body
+    if main == "EVEIL":
+        return head + plan_txt + "\nVeille uniquement. Avantage du rebond non démontré. " + bilan_frais(f.price)
+    return head + plan_txt + "\nSimulation uniquement. " + bilan_frais(f.price) + body

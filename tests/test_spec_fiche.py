@@ -205,3 +205,11 @@ def test_b1_11_le_stop_publie_le_prix_paye_aux_deux_bornes():
     msg = f.message()
     assert "Stop −15 % de TON prix payé" in msg
     assert "achat plus haut" in msg
+
+
+def test_rebond_simple_veille():
+    f = build_fiche("TEST", "Test", [150.] * 250 + [100.] * 55 + [120.])
+    assert f.blocks["main"] == "EVEIL"
+    assert f.verdict == "VEILLE"
+    assert "SI TU DÉCIDES DE JOUER" not in f.message()
+    assert "Équilibre" in f.message()

@@ -1,9 +1,11 @@
 watchlist:
   SIVC:
+    nominal_du: "2026-12-14"
     max: 2600.0
     min: 2200.0
     change_pct: 5.0
   UNLC:
+    nominal_du: "2026-12-14"
     max: 60000.0
 noyau:
   codes:

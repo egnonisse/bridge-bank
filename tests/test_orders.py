@@ -20,11 +20,11 @@ def test_build_limit_orders_acheter_vs_limite(monkeypatch):
         Quote(code="CHER", name="Cher", last=12000, is_index=False),  # entry 9040 -> LIMITE
     ]
     monkeypatch.setattr("src.strategie.orders.get_dps", lambda code: {"SNTS": 1977, "CHER": 500}.get(code))
-    monkeypatch.setattr("src.strategie.orders.get_per_brvm", lambda code: None)
+    monkeypatch.setattr("src.strategie.orders.get_per_brvm", lambda code: 8)
     orders = build_limit_orders(_fake_api(stocks), ["SNTS", "CHER"])
     by_code = {o["code"]: o for o in orders}
 
-    assert by_code["SNTS"]["action"] == "ACHETER"
+    assert by_code["SNTS"]["action"] == "À VALIDER"
     assert abs(by_code["SNTS"]["entry_price"] - 35745.4) < 1.0
     assert by_code["CHER"]["action"] == "LIMITE"
 
@@ -37,8 +37,8 @@ def test_build_limit_orders_net_yield_reported(monkeypatch):
     monkeypatch.setattr("src.strategie.orders.get_dps", lambda code: 1977)
     monkeypatch.setattr("src.strategie.orders.get_per_brvm", lambda code: None)
     orders = build_limit_orders(_fake_api(stocks), ["SNTS"])
-    # brut 6,18 % -> net 4,64 %
-    assert abs(orders[0]["net_yield"] - 4.64) < 0.05
+    # brut 6,18 % -> net sur coût 4,56 %
+    assert abs(orders[0]["net_yield"] - (1977 / (32000 * 1.014) * 88 - .8)) < .005
 
 
 def test_build_limit_orders_missing_dps(monkeypatch):

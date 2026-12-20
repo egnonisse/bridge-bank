@@ -713,7 +713,7 @@ def reinforcement_messages(positions, price_of, per_of, total_stocks: float = 0.
     Retourne (hits, []) : [(code, message)] — blocked conservé vide pour
     compatibilité, anti-spam à la charge de l'appelant.
     """
-    from .taxation import entry_price_for_net, net_yield
+    from .taxation import entry_price_for_net, rendement_entree, bilan_frais
 
     hits: list[tuple[str, str]] = []
     total_cost = sum(p.quantity * p.entry_price for p in positions if not p.closed)
@@ -734,9 +734,9 @@ def reinforcement_messages(positions, price_of, per_of, total_stocks: float = 0.
             continue
         w_mkt = (p.quantity * price / total_stocks) if total_stocks > 0 else 0.0
         w_cost = (p.quantity * p.entry_price / total_cost) if total_cost > 0 else 0.0
-        net = net_yield(p.dps / price) * 100
+        net = rendement_entree(p.dps / price) * 100
         # Contexte de marché ajouté à CHAQUE message (règle LEO : informer, jamais bloquer).
-        ctx = _msg_regime(regime)
+        ctx = "\nDécision à valider. " + bilan_frais(price) + _msg_regime(regime)
         if w_mkt > MAX_MARKET_WEIGHT:
             hits.append((p.code, _msg_ligne_buffett(p, price, entry_ref, w_mkt) + ctx))
             continue

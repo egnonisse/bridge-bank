@@ -68,3 +68,7 @@ data/avis/
 data/*.pdf
 data/*.png
 data/*.txt
+
+data/veille_spec_v1.json
+data/suivi_veille_v1.json
+data/budget_spec.json

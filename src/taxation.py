@@ -76,3 +76,16 @@ def entry_price_for_net(dps: float, target_net: float = TARGET_NET_YIELD_ENTRY) 
     # Divise par (1 + frais de transaction) : le prix de marché doit être plus bas
     # pour que le rendement net sur COÛT (CMP, frais inclus) atteigne la cible.
     return dps / gross_yield_for_net(target_net) / (1 + BROKERAGE_FEE)
+
+
+def rendement_entree(brut: float) -> float:
+    """Même convention annuelle que entry_price_for_net (frais d'achat inclus)."""
+    return net_yield(brut / (1 + BROKERAGE_FEE))
+
+
+def bilan_frais(prix: float) -> str:
+    """Hypothèse proportionnelle observée, hors garde, dividendes et glissement."""
+    seuil = prix * (1 + BROKERAGE_FEE) / (1 - BROKERAGE_FEE)
+    return (f"À cours stable, perte de {2 * prix * BROKERAGE_FEE:.2f} F/action. "
+            f"Équilibre à {seuil:.2f} F hors coupon et garde "
+            f"({BROKERAGE_FEE * 100:.1f} % par opération).")

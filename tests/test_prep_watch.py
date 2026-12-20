@@ -7,7 +7,7 @@ from src.portfolio import check_reinforcements, load_portfolio
 
 
 def test_alerte_quand_le_prix_passe_sous_la_limite():
-    watch = {"BOAC": {"limit": 35000.0, "name": "BOA CI"}}
+    watch = {"BOAC": {"nominal_du": datetime.now().date().isoformat(), "limit": 35000.0, "name": "BOA CI"}}
     alerts, watch = prep_watch_alerts(watch, price_of=lambda c: 34800.0)
     assert len(alerts) == 1
     assert "TON ORDRE LIMITE EST PRÊT" in alerts[0]
@@ -15,13 +15,13 @@ def test_alerte_quand_le_prix_passe_sous_la_limite():
 
 
 def test_silence_au_dessus_de_la_limite():
-    watch = {"BOAC": {"limit": 35000.0, "name": "BOA CI"}}
+    watch = {"BOAC": {"nominal_du": datetime.now().date().isoformat(), "limit": 35000.0, "name": "BOA CI"}}
     alerts, _ = prep_watch_alerts(watch, price_of=lambda c: 36000.0)
     assert alerts == []
 
 
 def test_pas_de_re_alerte_pour_une_petite_amelioration():
-    watch = {"BOAC": {"limit": 35000.0, "name": "BOA CI",
+    watch = {"BOAC": {"nominal_du": datetime.now().date().isoformat(), "limit": 35000.0, "name": "BOA CI",
                       "alerted_at": datetime.now().isoformat(), "alerted_price": 34800.0}}
     # −2 % sous le prix déjà signalé → pas de re-alerte (seuil 3 %)
     alerts, _ = prep_watch_alerts(watch, price_of=lambda c: 34200.0)
@@ -29,7 +29,7 @@ def test_pas_de_re_alerte_pour_une_petite_amelioration():
 
 
 def test_re_alerte_si_le_prix_s_ameliore_encore_de_plus_de_3_pct():
-    watch = {"BOAC": {"limit": 35000.0, "name": "BOA CI",
+    watch = {"BOAC": {"nominal_du": datetime.now().date().isoformat(), "limit": 35000.0, "name": "BOA CI",
                       "alerted_at": datetime.now().isoformat(), "alerted_price": 34800.0}}
     # −4,3 % sous le prix déjà signalé → re-alerte
     alerts, watch = prep_watch_alerts(watch, price_of=lambda c: 33300.0)

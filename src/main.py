@@ -13,6 +13,8 @@ Usage:
 from __future__ import annotations
 
 import argparse
+from datetime import date as date_nominal
+from .taxation import bilan_frais
 import json
 import logging
 import os
@@ -139,6 +141,7 @@ def cmd_watch(args: argparse.Namespace) -> None:
         if not rules:
             print("Au moins un seuil requis : --max, --min ou --var")
             sys.exit(1)
+        rules["nominal_du"] = date_nominal.today().isoformat()
         watchlist[code] = rules
         save_watchlist(cfg, watchlist)
         print(f"✓ {code} surveillé : {rules}")
@@ -153,6 +156,12 @@ def cmd_watch(args: argparse.Namespace) -> None:
         if not watchlist:
             print("Watchlist vide. Ajoutez: watch add CODE --max X --min X --var X")
         for code, rules in watchlist.items():
+            from .strategie.nominal import rebaser
+            try:
+                rules = rebaser(code, rules)
+            except ValueError as exc:
+                print(exc)
+                continue
             print(f"  {code}: {rules}")
 
 
@@ -240,7 +249,7 @@ def main() -> None:
     p_spec.add_argument("action", choices=["screen", "open", "status", "check", "alert", "close"])
     p_spec.add_argument("code", nargs="?")
     p_spec.add_argument("--amount", type=float, default=100000, help="Montant à investir (FCFA)")
-    p_spec.add_argument("--min", type=int, default=3, help="Confluence minimale de signaux")
+    p_spec.add_argument("--min", type=int, default=3, help="Confluence minimale pour le marché porteur (alerte) ou la veille locale (screen)")
     p_spec.add_argument("--price", type=float,
                         help="B1-14 : prix de vente RÉEL (à enregistrer sur une position déjà clôturée)")
     p_spec.set_defaults(func=cmd_spec)
@@ -317,9 +326,9 @@ def main() -> None:
     p_daily = sub.add_parser("daily", help="Check quotidien complet (annonces + noyau + spéculation)")
     p_daily.set_defaults(func=cmd_daily)
 
-    p_sv = sub.add_parser("specveille", help="Veille spé : fiches complètes (cassure/éveil/panique) avec probabilités calibrées")
+    p_sv = sub.add_parser("specveille", help="Veille de clôture : cassure avec volume, repli et marché porteur")
     p_sv.add_argument("--all", action="store_true", help="Sans filtre anti-spam (réaffiche tout)")
-    p_sv.add_argument("--print-only", action="store_true", help="N'imprime que les fiches OUI/PRUDENCE, sans envoyer Telegram (mode cron no_agent)")
+    p_sv.add_argument("--print-only", action="store_true", help="Imprime les observations, sans envoyer Telegram (mode cron no_agent)")
     p_sv.set_defaults(func=cmd_specveille)
 
     args = parser.parse_args()
@@ -338,24 +347,16 @@ def cmd_spec(args: argparse.Namespace) -> None:
         load_positions,
         open_position,
         save_positions,
-        screen_speculation,
     )
 
     api = BSApi()
     if args.action == "screen":
-        print("Screening spéculatif (≥3 signaux — le volume est affiché mais NE COMPTE PAS, décision 12/10)…\n")
-        results = screen_speculation(api, min_signals=args.min)
-        if not results:
-            print("Aucun titre avec la confluence requise.")
-            return
-        print(f"{'Code':7s} {'Nom':26s} {'Cours':>9s} {'Sig':>3s}  Signaux")
-        print("-" * 72)
-        for r in results:
-            vol = f"  [info: {r['volume_info']}]" if r.get("volume_info") else ""
-            print(
-                f"{r['code']:7s} {r['name'][:25]:26s} {fcfa(r['last']):>11} "
-                f"{r['count']:>3d}  {', '.join(r['signals'])}{vol}"
-            )
+        from .strategie.spec_veille import scan
+        fiches = scan(all_=True, minimum=args.min)
+        for _, texte, _ in fiches:
+            print(texte)
+        if not fiches:
+            print("Aucun signal de clôture exploitable.")
     elif args.action == "open":
         positions = load_positions()
         if any(p.code == args.code.upper() and not p.closed for p in positions):
@@ -409,39 +410,7 @@ def cmd_spec(args: argparse.Namespace) -> None:
             print(e)
             notifier.send(f"🎲 Spéculation : {e}")
     elif args.action == "alert":
-        from .collecte.live import ORDER_CUTOFF_BSTRADE
-        from .strategie.speculation import STOP_LOSS, TAKE_1, TAKE_2, TAKE_3, detect_new_candidates
-
-        new = detect_new_candidates(api, min_signals=args.min)
-        notifier = get_notifier(load_config())
-        if not new:
-            print("Aucun nouveau candidat spéculatif.")
-            return
-        for c in new:
-            last = c["last"]
-            qty = max(1, int(args.amount // last)) if last > 0 else 1
-            limit = round(last * 1.03)
-            stop = round(last * (1 - STOP_LOSS))
-            t1 = round(last * (1 + TAKE_1))
-            t2 = round(last * (1 + TAKE_2))
-            t3 = round(last * (1 + TAKE_3))
-            msg = (
-                f"🎲 SPÉCULATION — NOUVEAU CANDIDAT\n\n"
-                f"🟢 ACHÈTE {c['name']} ({c['code']})\n"
-                f"   Signaux ({c['count']}) : {', '.join(c['signals'])}\n"
-                f"   Cours (clôture veille) : {fcfa(last, signe=False)}\n\n"
-                f"   📋 Ordre : ACHAT {qty} act. {c['code']} à ≤ {fcfa(limit, signe=False)} (limite +3 %)\n"
-                f"      → investi ≈ {fcfa(qty * last, signe=False)}\n\n"
-                f"   🛑 Stop −15 % : {fcfa(stop, signe=False)} → vends tout\n"
-                f"   🎯 Paliers : +20 % ({fcfa(t1, signe=False)}) vends ⅓ → stop remonte à {fcfa(last, signe=False)}\n"
-                f"               +35 % ({fcfa(t2, signe=False)}) vends ⅓ → stop suiveur\n"
-                f"               +50 % ({fcfa(t3, signe=False)}) clôture\n\n"
-                f"   ⏰ Passe l'ordre sur BSTrade avant {ORDER_CUTOFF_BSTRADE:%Hh%M} "
-                f"(courriel avant 11h).\n"
-                f"   ⚠️ Vérifie le cours du jour (brvm.org) avant d'envoyer l'ordre."
-            )
-            print(msg)
-            notifier.send(msg)
+        cmd_specveille(args)
     elif args.action == "close":
         positions = load_positions()
         code = args.code.upper()
@@ -755,7 +724,7 @@ def cmd_fund(args: argparse.Namespace) -> None:
             _trace = {
                 "date": _dt.now().strftime("%Y-%m-%d"),
                 "opportunities": [
-                    {"code": r["code"], "name": r["name"], "cours": r.get("price", 0.0)}
+                    {"code": r["code"], "name": r["name"], "cours": r["last"]}
                     for r in new
                 ],
             }
@@ -764,9 +733,10 @@ def cmd_fund(args: argparse.Namespace) -> None:
             actions = getattr(args, "_actions", None)
             for r in new:
                 msg = (
-                    f"🔎 NOUVELLE opportunité value : {r['code']} ({r['name']})\n"
+                    f"🔎 VEILLE — NOUVELLE opportunité value : {r['code']} ({r['name']})\n"
                     f"   cours {fcfa(r['last'], signe=False)} · PER {r['per']:.1f} · "
                     f"rend. net {r['net_yield']:.2f} %\n"
+                    f"   {bilan_frais(r['last'])}\n"
                     f"   → analyser (payout + fondamentaux) avant d'acheter"
                 )
                 print(msg)
@@ -1116,7 +1086,7 @@ def cmd_noyau_check(args: argparse.Namespace) -> None:
             found = True
             if res["verdict"] == "limit":
                 # le candidat rejoint la surveillance des ordres limites
-                watch[code] = {"limit": res["limit_price"], "name": name}
+                watch[code] = {"nominal_du": date_nominal.today().isoformat(), "limit": res["limit_price"], "name": name}
             else:
                 watch.pop(code, None)  # fondamentaux re-évalués → plus de veille
         else:
@@ -1153,7 +1123,7 @@ def cmd_watchlist(args: argparse.Namespace) -> None:
     if not alerts:
         for code, info in watch.items():  # affichage silencieux (marker « au-dessus »)
             p = price_of(code)
-            if p > 0:
+            if p > info["limit"] > 0:
                 print(f"   [ordre limite] {code} : {fcfa(p, signe=False)} — au-dessus de {fcfa(info['limit'], signe=False)}")
         save_prep_watchlist(watch)
         return
@@ -1165,7 +1135,7 @@ def cmd_watchlist(args: argparse.Namespace) -> None:
         if notifier.enabled:
             notifier.send(f"🏦 Noyau :\n{msg}")
         if actions is not None:
-            actions.append(f"ORDRE LIMITE PRÊT {msg.split(' — ')[0].replace('🎯 TON ORDRE LIMITE EST PRÊT', '').strip()}")
+            actions.append(f"ORDRE LIMITE PRÊT {msg.split(' — ')[1].split()[0]}")
 
 
 def cmd_filet(args: argparse.Namespace) -> None:
@@ -1182,23 +1152,24 @@ def cmd_filet(args: argparse.Namespace) -> None:
 
 
 def cmd_specveille(args: argparse.Namespace) -> None:
-    """Veille spé quotidienne : fiches complètes (schéma + probabilités + filet).
+    """Une seule file de veille, y compris pour spec alert et la clôture."""
+    from .strategie.spec_veille import mark_delivered, scan, journaliser
 
-    Telegram : uniquement les fiches OUI / PRUDENCE (les « décidables »).
-    Les fiches qui disent NON restent dans le log local (zéro bruit).
-    Anti-spam : un titre + schéma déjà signalé reste muet 7 jours.
-    --print-only (cron no_agent) : stdout = uniquement les fiches OUI/PRUDENCE,
-    sans envoi Telegram — le cron livre le stdout tel quel.
-    """
-    from .strategie.spec_veille import mark_delivered, scan
-
-    res = scan(all_=getattr(args, "all", False))
-    # Plafond anti-flood : max 3 fiches par jour, priorité au schéma rare
-    PRIO = {"CASSURE": 0, "PRUDENCE": 2, "OUI": 1}
-    keep = sorted([f for f, _, _ in res if f.verdict in ("OUI", "PRUDENCE")],
-                  key=lambda f: (PRIO.get(f.verdict, 3),
-                                 PRIO.get(f.blocks["main"], 3)))
-    keep = keep[:3]
+    minimum = getattr(args, "min", 3)
+    options = {"minimum": minimum} if minimum != 3 else {}
+    res = scan(all_=getattr(args, "all", False), **options)
+    keep = sorted((f for f, _, _ in res if f.verdict in ("OUI", "PRUDENCE", "VEILLE")),
+                  key=lambda f: (-len(f.blocks.get("motifs", {})), f.code))
+    deja_emis = 0
+    if not getattr(args, "all", False):
+        from .strategie import spec_veille
+        from datetime import datetime, timezone
+        journal = spec_veille.DATA / "veille_spec_v1.json"
+        if journal.exists():
+            jour = datetime.now(timezone.utc).date().isoformat()
+            deja_emis = sum(x.get("emis_utc", "").startswith(jour)
+                            for x in json.loads(journal.read_text(encoding="utf8")).values())
+    keep = keep[:max(0, 3-deja_emis)]
     msg_map = {f.code: msg for f, msg, _ in res}
     key_map = {f.code: key for f, _, key in res}
     if getattr(args, "print_only", False):
@@ -1207,6 +1178,7 @@ def cmd_specveille(args: argparse.Namespace) -> None:
         for f in keep:
             print(f"🎲 VEILLE SPÉ :\n{msg_map[f.code]}")
         # stdout non vide = livré par le cron : on marque les fiches livrées (B1-13)
+        journaliser([x for x in res if x[0] in keep])
         mark_delivered([key_map[f.code] for f in keep])
         return
     if not res:
@@ -1226,9 +1198,10 @@ def cmd_specveille(args: argparse.Namespace) -> None:
             if notifier.send(f"🎲 VEILLE SPÉ :\n{msg_map[f.code]}"):
                 delivered.append(key_map[f.code])
         else:
-            delivered.append(key_map[f.code])  # pas de canal Telegram : le log local fait foi
+            continue  # aucun envoi confirmé
+    journaliser([x for x in res if x[2] in delivered])
     mark_delivered(delivered)
-    reportees = len(keep) - len(delivered)
+    reportees = len(res) - len(delivered)
     print(f"[specveille] {len(res)} fiche(s) générée(s) · {len(delivered)} livrée(s) · "
           f"{reportees} reportée(s) au lendemain (plafond 3/j).")
 

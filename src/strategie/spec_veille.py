@@ -1,11 +1,4 @@
-"""Veille spé quotidienne — scan des titres et génération des fiches.
-
-Anti-spam : un titre déjà signalé avec le même schéma est muet pendant
-SPAM_DAYS jours (état dans data/spec_seen_state.json). Une fiche qui dit
-NON est aussi mémorisée (elle ne re-viendra pas chaque matin).
-
-Usage : python -m src.spec_veille [--all]   (—all : sans filtre anti-spam)
-"""
+"""Veille expérimentale sur clôtures ajustées, sans ordre. """
 import json
 import sys
 from datetime import date, timedelta
@@ -15,9 +8,9 @@ from ..infrastructure.ecriture import ecrire_json_atomique  # P7-01 : ecriture a
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from ..collecte.backtest import load_all_history
+from ..collecte.preparation import charger_historique_propre as load_all_history
 from ..collecte.bsapi import BSApi
-from .spec_fiche import build_fiche
+from .spec_fiche import FicheSpec
 
 SPAM_DAYS = 7
 STOPOUT_COOLDOWN_DAYS = 30  # un titre stoppé ne re-entre pas en fiche avant 30 j
@@ -78,81 +71,99 @@ def stopout_cooldowns(spec_pos) -> tuple[dict, dict]:
     return stopout_last, stopout_days
 
 
-def scan(all_: bool = False) -> list:
-    """Retourne [(fiche, message)] pour les titres à signaler aujourd'hui.
+def seance(maintenant):
+    from datetime import time
+    fin = maintenant.date()
+    if maintenant.time() < time(15, 30):
+        fin -= timedelta(days=1)
+    while fin.weekday() >= 5:
+        fin -= timedelta(days=1)
+    return fin
 
-    Règle LEO 19/09 : chaque fiche est régénérée au COURS DU MOMENT
-    (live brvm.org) avant l'envoi — jamais envoyée sur des données
-    périmées du cache. Fallback : dernière clôture connue, mentionnée
-    dans la fiche (« cours de référence »).
-    """
-    state = load_state()
-    today = date.today().isoformat()
+
+def selection(hist, maintenant, positions, state, all_=False, minimum=3):
+    """Lecture seule. La dernière séance complète fournit prix ET volumes."""
+    from statistics import median
+    from .veille_cloture import VERSION, analyser, message
+
+    fin = seance(maintenant)
+    series = {}
+    variations = []
+    for code, bars in hist.items():
+        serie = [b for b in bars if b.date and b.date.date() <= fin and b.volume > 0 and b.close > 0]
+        if len(serie) >= 21 and serie[-1].date.date() == fin:
+            variations.append(serie[-1].close/serie[-21].close-1)
+            if len(serie) >= 90:
+                series[code] = serie[-90:]
+    if len(series) < 10:
+        import logging
+        logging.getLogger(__name__).warning("Clôture du %s incomplète (<10 titres), veille suspendue", fin)
+        return []
+    marche = median(variations)
+    stops, delais = stopout_cooldowns(positions)
+    ouverts = {p.code.upper() for p in positions if not p.closed}
     out = []
-    hist = load_all_history(BSApi(), force=False)
-    codes = [c for c, bars in hist.items() if len(bars) >= 500]
-    try:
-        from ..collecte.live import live_quotes
-
-        live = live_quotes(codes)
-    except Exception:
-        live = {}
-    fiches = []
-    # cooldown après stop-out : un titre stoppé ne re-entre pas en fiche
-    # avant STOPOUT_COOLDOWN_DAYS jours (faux breakout → rachat = perte
-    # répétée — règle du challenge croisé 25/09)
-    try:
-        from .speculation import load_positions
-
-        stopout_last, stopout_days = stopout_cooldowns(load_positions())
-    except Exception:
-        stopout_last, stopout_days = {}, {}
-    for code in codes:
-        bars = hist[code]
-        closes = [b.close for b in bars]
-        volumes = [b.volume for b in bars]
-        px = live.get(code)
-        # Garde-fou : un live aberrant (> ±50 % vs clôture = erreur de
-        # parsing du site ou split non traité) est IGNORÉ → clôture.
-        if px and px > 0 and 0.5 < px / closes[-1] < 1.5:
-            closes = closes + [px]
-            volumes = volumes + [volumes[-1] if volumes else 0]
-            source = "live"
-        else:
-            source = "cloture"
-        if code in stopout_last and (date.today() - stopout_last[code]).days < stopout_days.get(code, STOPOUT_COOLDOWN_DAYS):
-            continue  # stop-out récent (ou suspension) : pas de nouvelle fiche
-        f = build_fiche(code, code, closes, volumes)
-        if f is None:
+    for code, bars in sorted(series.items()):
+        if code in ouverts or (code in stops and (fin-stops[code]).days < delais[code]):
             continue
-        f.blocks["cours_source"] = source
-        fiches.append(f)
-
-    # contexte de marée : combien de titres cochent le même schéma aujourd'hui
-    from collections import Counter
-
-    maree = Counter(f.blocks["main"] for f in fiches)
-    for f in fiches:
-        f.blocks["nb_meme_schema"] = maree[f.blocks["main"]]
-        key = f"{f.code}:{f.blocks['main']}"
-        seen = state.get(key, "")
-        if not all_ and seen:
-            try:
-                d = date.fromisoformat(seen)
-                if (date.today() - d).days < SPAM_DAYS:
-                    continue
-            except ValueError:
-                pass
-        out.append((f, f.message(), key))
-        # B1-13 (lot 2) : seules les fiches NON décidables (NON) sont marquées ici — c'est
-        # le filtre anti-bruit local, pas un envoi. Les fiches décidables (OUI/PRUDENCE)
-        # sont marquées par l'APPELANT après livraison réussie (`mark_delivered`) : un envoi
-        # échoué (Telegram en panne) ne consomme plus les 7 jours — la fiche revient demain,
-        # et une fiche écartée par le plafond 3/j n'est plus perdue non plus.
-        if f.verdict not in ("OUI", "PRUDENCE"):
-            state[key] = today
-    save_state(state)
+        motifs = analyser(bars, marche, minimum)
+        if not motifs:
+            continue
+        key = f"{VERSION}:{code}"
+        if not all_ and key in state and (maintenant.date()-date.fromisoformat(state[key])).days < SPAM_DAYS:
+            continue
+        prix = bars[-1].close
+        fiche = FicheSpec(code=code, name=code, price=prix, schemas=list(motifs), verdict="VEILLE",
+                          blocks={"main": next(iter(motifs)), "date": fin.isoformat(),
+                                  "motifs": motifs, "marche": marche})
+        out.append((fiche, message(code, fin, prix, motifs), key))
     return out
+
+
+def scan(all_: bool = False, minimum=3) -> list:
+    from datetime import datetime, timezone
+    from .speculation import load_positions
+    now = datetime.now(timezone.utc)
+    hist = load_all_history()
+    cible = seance(now)
+    if sum(bool(s and s[-1].date and s[-1].date.date() >= cible) for s in hist.values()) < 10 and any(
+            s and s[-1].date for s in hist.values()):
+        from ..collecte.backtest import load_all_history as actualiser
+        actualiser(BSApi(), force=True)
+        hist = load_all_history()
+    from .suivi_veille import actualiser
+    from .qualification_spec import evaluer
+    if not any(s and s[-1].date for s in hist.values()):
+        return []
+    suivi = actualiser(hist, cible, DATA)
+    fiches = selection(hist, now, load_positions(), load_state(), all_, minimum)
+    resultats = evaluer(fiches, hist, cible, suivi, DATA)
+    from ..collecte.live import SESSION_START
+    if now.weekday() < 5 and now.date() > cible and now.time() >= SESSION_START:
+        for i,(fiche,texte,key) in enumerate(resultats):
+            fiche.blocks["prix_entree"].update(admissible=False, tardif=True)
+            fiche.blocks["simulation"] = {"quantite": 0, "motif": "alerte tardive"}
+            for revue in fiche.blocks["revues"].values():
+                revue["revue"] = False
+                revue["bloquants"].append("alerte tardive")
+            texte = texte.replace("Prochaine ouverture seulement.", "Fenêtre initiale échue.")
+            texte = texte.replace("Revue humaine requise.", "Veille uniquement.")
+            resultats[i] = fiche, texte+"\nDiffusion après préouverture. Nouvelle clôture requise.", key
+    return resultats
+
+
+def journaliser(fiches):
+    """Conserve les observations émises, avec la date effective du signal."""
+    path = DATA / "veille_spec_v1.json"
+    journal = json.loads(path.read_text(encoding="utf8")) if path.exists() else {}
+    from datetime import datetime, timezone
+    for f, msg, key in fiches:
+        if "date" in f.blocks:
+            ident = key + ":" + f.blocks["date"]
+            journal.setdefault(ident, dict(code=f.code, prix=f.price, texte=msg,
+                                            emis_utc=datetime.now(timezone.utc).isoformat(), **f.blocks))
+    if journal:
+        ecrire_json_atomique(path, journal)
 
 
 def mark_delivered(keys: list[str]) -> None:
@@ -167,17 +178,9 @@ def mark_delivered(keys: list[str]) -> None:
 
 
 def main() -> None:
-    all_ = "--all" in sys.argv
-    res = scan(all_=all_)
-    if not res:
-        print("Aucun nouveau signal de veille spé aujourd'hui.")
-        return
-    for f, msg, _key in res:
-        print(f"───── {f.code} ({f.verdict}) ─────")
-        print(msg)
-        print()
-    # affichage local = livraison : on marque les fiches montrées (B1-13)
-    mark_delivered([k for _f, _m, k in res])
+    from argparse import Namespace
+    from ..main import cmd_specveille
+    cmd_specveille(Namespace(all_="--all" in sys.argv, print_only=True))
 
 
 if __name__ == "__main__":

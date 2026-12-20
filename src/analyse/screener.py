@@ -19,7 +19,7 @@ from pathlib import Path
 
 from ..collecte.bsapi import BSApi
 from ..collecte.fundamentals import get_dps, get_per_brvm
-from ..taxation import TARGET_NET_YIELD_ENTRY, gross_yield_for_net, net_yield
+from ..taxation import TARGET_NET_YIELD_ENTRY, gross_yield_for_net, rendement_entree, BROKERAGE_FEE
 from ..infrastructure.paths import DATA_DIR, FUNDAMENTALS_CACHE  # chemins centralisés (lot 0 du plan docs/architecture.md)
 from ..infrastructure.ecriture import ecrire_json_atomique  # P7-01 : ecriture atomique
 
@@ -30,7 +30,7 @@ MAX_WORKERS = 3  # faible pour éviter le rate-limiting des sites
 # Filtres value+dividende
 from ..regles import PER_MAX  # noqa: E402  (catalogue : src/regles.py)
 # Rendement BRUT requis pour atteindre le rendement NET cible (4 % après IRVM + frais)
-YIELD_MIN = gross_yield_for_net(TARGET_NET_YIELD_ENTRY) * 100  # ≈ 5,45 % brut
+YIELD_MIN = gross_yield_for_net(TARGET_NET_YIELD_ENTRY) * (1 + BROKERAGE_FEE) * 100  # ≈ 5,53 % brut, frais inclus
 from ..regles import PER_ABSURD  # noqa: E402
 YIELD_ABSURD = 30.0  # au-delà : dividende exceptionnel one-off
 
@@ -108,7 +108,7 @@ def screen_value_dividend(api: BSApi, force: bool = False) -> list[dict]:
                 "per": per,
                 "dps": dps,
                 "yield": round(yld, 2),
-                "net_yield": round(net_yield(yld / 100) * 100, 2),
+                "net_yield": round(rendement_entree(yld / 100) * 100, 2),
             })
     out.sort(key=lambda r: r["per"])
     return out
@@ -181,7 +181,7 @@ def screen_magic_formula(api: BSApi, force: bool = False) -> list[dict]:
         scored.append({
             "code": code, "name": name, "last": last, "per": per,
             "dps": dps, "yield": round(yld, 2),
-            "net_yield": round(net_yield(yld / 100) * 100, 2),
+            "net_yield": round(rendement_entree(yld / 100) * 100, 2),
             "rank_per": rank_per[code], "rank_yld": rank_yld[code],
             "score": rank_per[code] + rank_yld[code],
         })

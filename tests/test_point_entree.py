@@ -79,7 +79,7 @@ def test_bloc_affiche_l_ecart_a_la_mediane_pas_un_loyer_fictif():
     assert "vs la médiane historique" in bloc
     assert "au prix médian" not in bloc
     # le seul rendement affiché est celui du prix courant, calculé avec la vraie formule
-    assert f"{net_yield(10.0 / 115.0) * 100:.1f} % net" in bloc
+    assert f"{net_yield(10.0 / (115.0 * 1.014)) * 100:.1f} % net" in bloc
 
 
 # ════════════ les ALERTES DE RENFORT aussi (02/11/2026) ═════════════════════════════════

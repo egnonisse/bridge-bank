@@ -13,11 +13,13 @@ from __future__ import annotations
 
 import json
 import statistics
+from .nominal import rebaser
+from ..taxation import rendement_entree, bilan_frais, BROKERAGE_FEE
 from datetime import date
 from pathlib import Path
 
 from ..collecte.fundamentals import get_fundamentals
-from ..taxation import TARGET_NET_YIELD_ENTRY, entry_price_for_net, net_yield  # noqa: E402
+from ..taxation import TARGET_NET_YIELD_ENTRY, entry_price_for_net  # noqa: E402
 from ..taxation import IRVM_DIVIDEND_TAX  # noqa: E402  (C4 : plus de 0,88 en dur, 12/10)
 
 # Filtres d'entrée : définis dans src/regles.py (catalogue unique).
@@ -102,7 +104,7 @@ def bloc_point_entree(pe: dict | None, dps: float, price: float) -> str:
     if not pe:
         return ""
     icone = {"normal": "📍", "prude": "🟡", "cher": "🚩"}[pe["verdict"]]
-    loyer_ici = net_yield(dps / price) * 100 if price else 0.0
+    loyer_ici = rendement_entree(dps / price) * 100 if price else 0.0
     ecart = (price / pe["mediane"] - 1) * 100 if pe["mediane"] else 0.0
     croissance = pe["tendance"] >= POINT_ENTREE_CROISSANCE_AN
     nature = "croissance" if croissance else "plat/cyclique"
@@ -137,7 +139,7 @@ def evaluate_noyau_candidate(code: str, price: float, name: str = "",
     if payout > PAYOUT_TIGHT:
         return None  # dividende tendu : jamais d'alerte d'achat
     gross = dps / price
-    net = net_yield(gross)
+    net = rendement_entree(gross)
     if net > NET_MAX:
         return None  # rendement mirage (FTSC 93 %) : jamais d'alerte d'achat
     entry = entry_price_for_net(dps)
@@ -159,9 +161,11 @@ def evaluate_noyau_candidate(code: str, price: float, name: str = "",
     pe = point_entree(code, price, hist)
     bloc_pe = f"{bloc_point_entree(pe, dps, price)}\n" if pe else ""
 
-    if net >= TARGET_NET_YIELD_ENTRY:
+    if price <= entry:
         margin = (entry / price - 1) * 100 if price > 0 else 0.0
-        qty = max(1, int(REFERENCE_AMOUNT // price))
+        qty = int(REFERENCE_AMOUNT // (price * (1 + BROKERAGE_FEE)))
+        if not qty:
+            return None
         net_annual = qty * dps * (1 - IRVM_DIVIDEND_TAX)
         payout_note = ""
         if payout > 0.75:
@@ -176,7 +180,7 @@ def evaluate_noyau_candidate(code: str, price: float, name: str = "",
             f"   • Dividende : {fcfa(dps, signe=False)} brut/action\n"
             f"   • Fiabilité :\n{extra_lines}\n\n"
             f"{bloc_pe}"
-            f"📋 Ordre : ACHAT {code} ≤ {fcfa(entry, signe=False)}\n"
+            f"{bilan_frais(price)}\n📋 Décision à valider : ACHAT {code} ≤ {fcfa(entry, signe=False)}\n"
             f"   → {qty} action(s) ≈ {fcfa(qty*price, signe=False)} · dividende net ≈ {fcfa(net_annual, signe=False)}/an\n\n"
             f"🚫 Rappel : veille + décision LEO — l'outil ne passe jamais d'ordre."
         )
@@ -189,9 +193,9 @@ def evaluate_noyau_candidate(code: str, price: float, name: str = "",
         f"💰 Cours : {fcfa(price, signe=False)} — rendement net actuel {net*100:.1f} % (< 4 %)\n\n"
         f"✅ Fondamentaux : PER {per:.1f} (≤ 14), dividende {fcfa(dps, signe=False)} brut{payout_note}{extra_txt}\n\n"
         f"{bloc_pe}"
-        f"📋 Ordre limite à poser : ≤ {fcfa(entry, signe=False)} (dps ÷ 5,45 % ÷ 1,014 — frais inclus)\n"
+        f"📋 Veille — seuil indicatif : ≤ {fcfa(entry, signe=False)} (dps ÷ 5,45 % ÷ 1,014 — frais inclus)\n"
         f"   → si le titre revient dans ta zone : ≥ 4 % net COUVERT\n"
-        f"   → sinon : tu l'as regardé passer, sans perdre un franc.\n\n"
+        f"   → {bilan_frais(entry)}\n\n"
         f"🚫 Rappel : veille + décision LEO — l'outil ne passe jamais d'ordre."
     )
     return {"verdict": "limit", "message": msg, "limit_price": entry}
@@ -214,6 +218,12 @@ def prep_watch_alerts(watch: dict, price_of) -> tuple[list[str], dict]:
     # quotidien — mesuré : +128 s sur la suite de tests quand le site ne répond pas.
     # Le point d'entrée est publié là où il décide : OPPORTUNITÉ, À PRÉPARER, RENFORCE.
     for code, info in list(watch.items()):
+        try:
+            info = watch[code] = rebaser(code, info, today[:10])
+        except ValueError as exc:
+            import logging
+            logging.getLogger(__name__).warning("%s", exc)
+            continue
         limit = info.get("limit", 0.0)
         price = price_of(code)
         if not price or price <= 0 or price > limit:
@@ -225,8 +235,8 @@ def prep_watch_alerts(watch: dict, price_of) -> tuple[list[str], dict]:
             alerts.append(
                 f"🎯 TON ORDRE LIMITE EST PRÊT — {code} ({info.get('name', '')})\n\n"
                 f"💰 Cours : {fcfa(price, signe=False)} — sous ta limite de {fcfa(limit, signe=False)}.\n"
-                f"→ À ce prix, ton loyer garanti est ≥ 4 % net par an.\n"
-                f"→ Si tu veux profiter : passe l'ordre ACHAT {code} ≤ {fcfa(limit, signe=False)}.\n"
+                f"{bilan_frais(price)} Dividende à revérifier.\n"
+                f"→ Décision à valider — ACHAT {code} ≤ {fcfa(limit, signe=False)}.\n"
                 f"→ Sinon : tu laisses courir, l'ordre limite reste en veille.\n\n"
                 f"🚫 Rappel : décision LEO — l'outil ne passe jamais d'ordre."
             )

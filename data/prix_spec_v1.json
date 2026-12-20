@@ -1,0 +1,10 @@
+{
+  "version": "prix-60-v1",
+  "fin": "2026-12-11",
+  "facteurs": {
+    "Cassure volume": 1.0584258941979872,
+    "Repli": 1.0592223348739354,
+    "Marché porteur": 1.066349171420197
+  },
+  "validation_independante": false
+}

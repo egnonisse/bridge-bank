@@ -34,6 +34,13 @@ def main() -> None:
             traceback.print_exc()
             echec = True
         finally:
+            try:
+                from src.collecte.archives_brvm import archiver
+                archiver()
+            except Exception:
+                import traceback
+                traceback.print_exc()
+                echec = True
             sys.stdout, sys.stderr = _stdout, _stderr
         fh.write(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Terminé{' (ÉCHEC)' if echec else ''}\n")
     if echec:

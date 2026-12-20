@@ -16,7 +16,7 @@ def test_opportunity_tous_filtres_passent(monkeypatch):
     res = evaluate_noyau_candidate("SGBC", 38950.0, "SOCIETE GENERALE CI")
     assert res["verdict"] == "opportunity"
     assert "🎯 OPPORTUNITÉ NOYAU" in res["message"]
-    assert "5.1 %" in res["message"]
+    assert "5.0 %" in res["message"]
 
 
 def test_limit_fondamentaux_ok_mais_trop_cher(monkeypatch):

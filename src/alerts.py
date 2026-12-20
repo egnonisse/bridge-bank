@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
+from .strategie.nominal import rebaser
 import os
 import time
 from datetime import datetime, time as dtime, timezone
@@ -114,6 +115,11 @@ class AlertEngine:
 
         now = time.time()
         for code, rules in self.watchlist.items():
+            try:
+                rules = rebaser(code, rules)
+            except ValueError as exc:
+                log.warning("%s", exc)
+                continue
             quote = snapshot.by_code(code)
             if quote is None or quote.last <= 0:
                 continue

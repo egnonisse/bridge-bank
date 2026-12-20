@@ -74,8 +74,8 @@ def test_value_dividend_sorted_by_per(monkeypatch):
 def test_net_yield_reported(monkeypatch):
     monkeypatch.setattr("src.analyse.screener.scrape_all_fundamentals", lambda api, force=False: _funds())
     results = {r["code"]: r for r in screen_value_dividend(FakeAPI(_stocks()))}
-    assert abs(results["BOAS"]["net_yield"] - 5.04) < 0.05
-    assert abs(results["SGBC"]["net_yield"] - 5.08) < 0.05
+    assert abs(results["BOAS"]["net_yield"] - (511 / (7700 * 1.014) * 88 - .8)) < .005
+    assert abs(results["SGBC"]["net_yield"] - (2606 / (39000 * 1.014) * 88 - .8)) < .005
 
 
 def test_magic_formula_ranking(monkeypatch):

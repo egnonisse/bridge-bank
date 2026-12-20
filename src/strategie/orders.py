@@ -9,8 +9,9 @@ from __future__ import annotations
 
 from ..collecte.bsapi import BSApi
 from ..collecte.fundamentals import get_dps, get_per_brvm
+from ..regles import PER_MAX
 from ..portfolio import PAYOUT_CRITICAL, PAYOUT_TIGHT, payout_ratio
-from ..taxation import TARGET_NET_YIELD_ENTRY, entry_price_for_net, net_yield
+from ..taxation import TARGET_NET_YIELD_ENTRY, entry_price_for_net, rendement_entree
 
 
 def _sustainability_label(payout: float | None) -> str:
@@ -46,9 +47,11 @@ def build_limit_orders(
             continue
         per = get_per_brvm(code)
         entry = entry_price_for_net(dps, target_net)
-        net = net_yield(dps / quote.last) * 100
+        net = rendement_entree(dps / quote.last) * 100
         payout = payout_ratio(dps, quote.last, per)
-        action = "ACHETER" if quote.last <= entry else "LIMITE"
+        action = "À VALIDER" if quote.last <= entry else "LIMITE"
+        if not per or not 0 < per <= PER_MAX or payout is None or payout > PAYOUT_TIGHT:
+            action = "VEILLE"
         if payout is not None and payout > PAYOUT_CRITICAL:
             action = "⚠️ VALUE TRAP"
         orders.append({
@@ -63,5 +66,5 @@ def build_limit_orders(
             "action": action,
             "sustainability": _sustainability_label(payout),
         })
-    orders.sort(key=lambda o: (0 if o.get("action") == "ACHETER" else 1, -o.get("net_yield", 0.0)))
+    orders.sort(key=lambda o: (0 if o.get("action") == "À VALIDER" else 1, -o.get("net_yield", 0.0)))
     return orders
