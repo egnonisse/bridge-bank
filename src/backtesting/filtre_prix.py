@@ -8,6 +8,7 @@ from statistics import fmean
 
 from ..strategie.prix_spec import VERSION_PRIX, controler
 from ..infrastructure.ecriture import ecrire_json_atomique
+from ..infrastructure.paths import chemin_data
 from .entrees_spec import charger_cache, FIN, ecrire
 from ..strategie.veille_cloture import FAMILLES
 
@@ -56,7 +57,7 @@ def construire(dossier):
                               *(fmean(x[j] for x in gains) for j in range(3))))
     ecrire(dossier/"filtre_prix.csv","Famille Année N Retenus Référence Net_filtré Stress_filtré",bilan)
     ecrire(dossier/"filtre_detail.csv","Famille Date Code Diagnostic Plafond Ouverture Retenu Référence Net_filtré Borne",details)
-    ecrire_json_atomique(Path("data/prix_spec_v1.json"),dict(version=VERSION_PRIX,fin=str(FIN),
+    ecrire_json_atomique(chemin_data("prix_spec_v1.json"),dict(version=VERSION_PRIX,fin=str(FIN),
                               facteurs=facteurs,validation_independante=False))
 
 

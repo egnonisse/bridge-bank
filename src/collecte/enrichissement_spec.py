@@ -11,6 +11,7 @@ from datetime import date, datetime, time, timezone, timedelta
 import json
 import math
 from pathlib import Path
+from ..infrastructure.paths import FUNDAMENTALS_HISTORIQUES
 
 
 def _horodatage(val):
@@ -94,7 +95,7 @@ def contexte(code, jour, dossier):
             except (KeyError, ValueError, TypeError, OverflowError):
                 erreurs.append(f"{fichier} ligne non valide")
         resultat[cle] = max(candidats, key=lambda x: x[0])[1] if candidats else None
-    historique = _lecture(dossier / "fondamentaux_historiques.json", dict, erreurs)
+    historique = _lecture(dossier / FUNDAMENTALS_HISTORIQUES.name, dict, erreurs)
     fiche = historique.get(code)
     if isinstance(fiche, dict) and isinstance(fiche.get("dividendes"), list):
         for div in fiche["dividendes"]:

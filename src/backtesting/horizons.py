@@ -8,6 +8,7 @@ from statistics import mean, median
 
 from ..collecte.history_io import charger_cache
 from ..taxation import BROKERAGE_FEE
+from ..infrastructure.paths import FUNDAMENTALS_HISTORIQUES
 
 HORIZONS = (30, 60, 90, 180, 365)
 
@@ -23,7 +24,7 @@ def comparer(dossier, fin):
              for c, bars in hist.items()}
     calendrier = sorted(set().union(*cours.values()))
     paiements = json.loads((dossier / "coupons.json").read_text(encoding="utf8"))
-    fonds = json.loads(Path("data/fondamentaux_historiques.json").read_text(encoding="utf8"))
+    fonds = json.loads(FUNDAMENTALS_HISTORIQUES.read_text(encoding="utf8"))
     flux = defaultdict(list)
     for c, fiche in fonds.items():
         for div in fiche.get("dividendes", []):

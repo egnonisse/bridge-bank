@@ -14,6 +14,7 @@ from ..collecte.divisions_officielles import charger
 from ..strategie.spec_profiles import rsi
 from ..strategie.speculation import STOP_LOSS, TAKE_1, TAKE_2, TAKE_3, TRAILING
 from ..taxation import commission, BROKERAGE_FEE, CUSTODY_ANNUAL
+from ..infrastructure.paths import FUNDAMENTALS_HISTORIQUES
 from .plan_corrections import FAMILLES, DEBUT, retenir
 from .horizons import HORIZONS
 
@@ -170,7 +171,7 @@ def lancer(root, telegram, fin):
                for c, bars in hist.items()}
     calendrier = sorted(set().union(*marches.values()))
     operations = charger()
-    fonds = Path("data/fondamentaux_historiques.json")
+    fonds = FUNDAMENTALS_HISTORIQUES
     coupons = lire(root/"coupons.json")
     flux = defaultdict(list)
     for c, fiche in lire(fonds).items():

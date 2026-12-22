@@ -14,6 +14,7 @@ from ..collecte.history_io import charger_cache
 from ..strategie.speculation import detect_signals, MIN_SIGNALS
 from ..analyse.screening import rsi_wilder, ema
 from ..taxation import BROKERAGE_FEE, commission, CUSTODY_ANNUAL
+from ..infrastructure.paths import FUNDAMENTALS_HISTORIQUES, HISTORY_CACHE
 
 H = (5, 10, 20, 60)
 CIBLES = (3, 5, 8, 10, 15, 20)
@@ -142,7 +143,7 @@ def ecrire(path, entete, rows):
 def run(dest):
     dest.mkdir(exist_ok=True, parents=True)
     hist = charger_cache()
-    fonds = json.loads(Path("data/fondamentaux_historiques.json").read_text(encoding="utf8"))
+    fonds = json.loads(FUNDAMENTALS_HISTORIQUES.read_text(encoding="utf8"))
     calendrier = sorted({b.date.date() for s in hist.values() for b in s
                          if date(2017,1,1) <= b.date.date() <= FIN and b.volume > 0})
     rang = {d:i for i,d in enumerate(calendrier)}
@@ -282,7 +283,7 @@ def synthese(dest, rows, proba):
             if x:
                 texte.append(f"| {h} | {x[4]} | {x[10]:.2f} % | {x[11]:.2f} % | {table[p,'Actuel',h,'Conservation'][5]:.2f} % | {x[5]:.2f} % | {x[6]:.2f} | {x[7]:.2f} % |")
     texte += ["", "## Empreintes SHA-256"]
-    for p in [Path(__file__),Path("data/history_clean.pkl"),Path("data/fondamentaux_historiques.json")]:
+    for p in [Path(__file__), HISTORY_CACHE, FUNDAMENTALS_HISTORIQUES]:
         texte.append(f"- {p.name}  `{hashlib.sha256(p.read_bytes()).hexdigest()}`")
     (dest/"diagnostic.md").write_text("\n".join(texte)+"\n",encoding="utf8")
 
