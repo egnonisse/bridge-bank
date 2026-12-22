@@ -1,5 +1,5 @@
 {
- "cash": 2317,
+ "cash": 396676,
  "obligations": [],
  "history": [
   {
@@ -125,6 +125,11 @@
    "date": "2026-11-12",
    "montant": 544500.0,
    "motif": "nouvel apport LEO (declare le 12/11/2026)"
+  },
+  {
+   "date": "2026-12-14",
+   "montant": 394359.0,
+   "motif": "nouvel apport LEO (releve du 14/12, liquidite 2317 -> 396676)"
   }
  ],
  "liquidite_reservee": 0
