@@ -1,0 +1,136 @@
+{
+  "version": 1,
+  "jusquau": "2026-12-21",
+  "observations": {
+    "cloture-20261214-v1:ORAC:2026-12-15": {
+      "code": "ORAC",
+      "motifs": {
+        "Cassure volume": "20500 > sommet 20 séances 20000 F, volume 4482 / médiane 1410 = 3.18×"
+      },
+      "date": "2026-12-15",
+      "emis_utc": "2026-12-16T09:50:56.774272+00:00",
+      "entree": "2026-12-17",
+      "horizons": {
+        "1": {
+          "statut": "mesure",
+          "sortie": "2026-12-17",
+          "ouverture": 21000.0,
+          "cloture": 20000.0,
+          "net_pct": -7.3917535455997,
+          "stress_pct": -8.803514166059498,
+          "mfe_pct": 0.0,
+          "mae_pct": -4.761904761904767,
+          "pairs": 40,
+          "marche_pct": -3.4671822409740205,
+          "ecart_points": -3.9245713046256796
+        },
+        "5": {
+          "statut": "attente"
+        },
+        "10": {
+          "statut": "attente"
+        },
+        "20": {
+          "statut": "attente"
+        },
+        "60": {
+          "statut": "attente"
+        },
+        "120": {
+          "statut": "attente"
+        }
+      },
+      "version_prix": "prix-60-v1",
+      "filtre": {
+        "1": {
+          "statut": "expire"
+        },
+        "5": {
+          "statut": "expire"
+        },
+        "10": {
+          "statut": "expire"
+        },
+        "20": {
+          "statut": "expire"
+        },
+        "60": {
+          "statut": "expire"
+        },
+        "120": {
+          "statut": "expire"
+        }
+      }
+    },
+    "cloture-20261214-v1:SNTS:2026-12-18": {
+      "code": "SNTS",
+      "motifs": {
+        "Repli": "hier 3900 ≤ EMA20 3925.02, clôture 4000 > EMA20 3932.16 > EMA50 3901.14"
+      },
+      "date": "2026-12-18",
+      "emis_utc": "2026-12-19T09:51:57.112014+00:00",
+      "entree": "2026-12-21",
+      "horizons": {
+        "1": {
+          "statut": "mesure",
+          "sortie": "2026-12-21",
+          "ouverture": 3995.0,
+          "cloture": 3990.0,
+          "net_pct": -2.8830416719123786,
+          "stress_pct": -4.30713267196627,
+          "mfe_pct": 0.12515644555695093,
+          "mae_pct": -2.377972465581979,
+          "pairs": 41,
+          "marche_pct": -3.04733727810651,
+          "ecart_points": 0.16429560619413142
+        },
+        "5": {
+          "statut": "attente"
+        },
+        "10": {
+          "statut": "attente"
+        },
+        "20": {
+          "statut": "attente"
+        },
+        "60": {
+          "statut": "attente"
+        },
+        "120": {
+          "statut": "attente"
+        }
+      },
+      "version_prix": "prix-60-v1",
+      "filtre": {
+        "1": {
+          "statut": "mesure",
+          "sortie": "2026-12-21",
+          "ouverture": 3995.0,
+          "cloture": 3990.0,
+          "net_pct": -2.8830416719123786,
+          "stress_pct": -4.30713267196627,
+          "mfe_pct": 0.12515644555695093,
+          "mae_pct": -2.377972465581979,
+          "pairs": 41,
+          "marche_pct": -3.04733727810651,
+          "ecart_points": 0.16429560619413142
+        },
+        "5": {
+          "statut": "attente"
+        },
+        "10": {
+          "statut": "attente"
+        },
+        "20": {
+          "statut": "attente"
+        },
+        "60": {
+          "statut": "attente"
+        },
+        "120": {
+          "statut": "attente"
+        }
+      }
+    }
+  }
+}

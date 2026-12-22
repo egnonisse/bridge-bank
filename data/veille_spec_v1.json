@@ -1,0 +1,122 @@
+{
+  "cloture-20261214-v1:ORAC:2026-12-15": {
+    "code": "ORAC",
+    "prix": 20500.0,
+    "texte": "🔎 ORAC · Veille expérimentale · clôture du 2026-12-15\nCours de référence 20500 F\n• Cassure volume — 20500 > sommet 20 séances 20000 F, volume 4482 / médiane 1410 = 3.18×\nÀ cours stable, perte de 574.00 F/action. Équilibre à 21082.15 F hors coupon et garde (1.4 % par opération).\nAvantage durable non démontré. Suivi virtuel à 60 séances. Aucune instruction d’achat.\nPrix · PRIX EXCESSIF — scénario historique net\nPlafond expérimental 20484 F · support 17195 F · extension +1.15 ATR\nFenêtre initiale échue. Réévaluer ensuite, aucun ordre en attente.\nVeille maintenue — contrôle du prix défavorable, filtre de prix expérimental, score non validé, test glissant non validé, suivi prospectif non validé (0 cas), données incomplètes, Budget de simulation absent ou périmé\nDiffusion après préouverture. Nouvelle clôture requise.",
+    "emis_utc": "2026-12-16T09:50:56.774272+00:00",
+    "main": "Cassure volume",
+    "date": "2026-12-15",
+    "motifs": {
+      "Cassure volume": "20500 > sommet 20 séances 20000 F, volume 4482 / médiane 1410 = 3.18×"
+    },
+    "marche": -0.04439181622832239,
+    "prix_entree": {
+      "version": "prix-60-v1",
+      "statut": "PRIX EXCESSIF",
+      "plafond": 20484,
+      "support": 17195.0,
+      "ratio_max": 0.999219512195122,
+      "ratio_min": 0.838780487804878,
+      "reference": 20500.0,
+      "admissible": false,
+      "motif": "scénario historique net",
+      "ema20": 19519.605486049237,
+      "atr14": 851.0714285714286,
+      "extension": 1.1519532685951057,
+      "resistance": 22500.0,
+      "percentile": 46.06741573033708,
+      "limites": {
+        "extension EMA20 + 2 ATR": 21221.748343192095,
+        "écart maximal": 21115.0,
+        "résistance 89 séances": 21241.454587235017,
+        "scénario historique net": 20484.060626399256
+      },
+      "estimation": true,
+      "cloture": 20500.0,
+      "tardif": true
+    },
+    "revues": {
+      "Cassure volume": {
+        "bloquants": [
+          "contrôle du prix défavorable",
+          "filtre de prix expérimental",
+          "score non validé",
+          "test glissant non validé",
+          "suivi prospectif non validé (0 cas)",
+          "données incomplètes",
+          "Budget de simulation absent ou périmé",
+          "alerte tardive"
+        ],
+        "suivi": {
+          "n": 0,
+          "valide": false
+        },
+        "revue": false
+      }
+    },
+    "simulation": {
+      "quantite": 0,
+      "motif": "alerte tardive"
+    },
+    "donnees_completes": false
+  },
+  "cloture-20261214-v1:SNTS:2026-12-18": {
+    "code": "SNTS",
+    "prix": 4000.0,
+    "texte": "🔎 SNTS · Veille expérimentale · clôture du 2026-12-18\nCours de référence 4000 F\n• Repli — hier 3900 ≤ EMA20 3925.02, clôture 4000 > EMA20 3932.16 > EMA50 3901.14\nÀ cours stable, perte de 112.00 F/action. Équilibre à 4113.59 F hors coupon et garde (1.4 % par opération).\nAvantage durable non démontré. Suivi virtuel à 60 séances. Aucune instruction d’achat.\nPrix · PRIX EXCESSIF — scénario historique net\nPlafond expérimental 3999 F · support 3575 F · extension +0.42 ATR\nProchaine ouverture seulement. Réévaluer ensuite, aucun ordre en attente.\nVeille maintenue — contrôle du prix défavorable, filtre de prix expérimental, score non validé, test glissant non validé, suivi prospectif non validé (0 cas), données incomplètes, Budget de simulation absent ou périmé",
+    "emis_utc": "2026-12-19T09:51:57.112014+00:00",
+    "main": "Repli",
+    "date": "2026-12-18",
+    "motifs": {
+      "Repli": "hier 3900 ≤ EMA20 3925.02, clôture 4000 > EMA20 3932.16 > EMA50 3901.14"
+    },
+    "marche": -0.022990245049068603,
+    "prix_entree": {
+      "version": "prix-60-v1",
+      "statut": "PRIX EXCESSIF",
+      "plafond": 3999,
+      "support": 3575.0,
+      "ratio_max": 0.99975,
+      "ratio_min": 0.89375,
+      "reference": 4000.0,
+      "admissible": false,
+      "motif": "scénario historique net",
+      "ema20": 3932.157355603113,
+      "atr14": 160.35714285714286,
+      "extension": 0.4230721699583151,
+      "resistance": 4700.0,
+      "percentile": 62.92134831460674,
+      "limites": {
+        "extension EMA20 + 2 ATR": 4252.871641317399,
+        "écart maximal": 4120.0,
+        "résistance 89 séances": 4437.103847111314,
+        "scénario historique net": 3999.8974442683984
+      },
+      "estimation": true,
+      "cloture": 4000.0
+    },
+    "revues": {
+      "Repli": {
+        "bloquants": [
+          "contrôle du prix défavorable",
+          "filtre de prix expérimental",
+          "score non validé",
+          "test glissant non validé",
+          "suivi prospectif non validé (0 cas)",
+          "données incomplètes",
+          "Budget de simulation absent ou périmé"
+        ],
+        "suivi": {
+          "n": 0,
+          "valide": false
+        },
+        "revue": false
+      }
+    },
+    "simulation": {
+      "quantite": 0,
+      "motif": "revue bloquée"
+    },
+    "donnees_completes": false
+  }
+}
