@@ -85,7 +85,7 @@
  "src.analyse.screener.PER_SUSPECT": 25.0,
  "src.analyse.screener.VALUE_STATE_FILE": "<Path value_state.json>",
  "src.analyse.screener.YIELD_ABSURD": 30.0,
- "src.analyse.screener.YIELD_MIN": 5.454545454545455,
+ "src.analyse.screener.YIELD_MIN": 5.530909090909091,
  "src.analyse.screener.YIELD_SUSPECT": 10.0,
  "src.analyse.screening.HISTORY_DAYS": 90,
  "src.analyse.screening.MAX_WORKERS": 6,
@@ -127,6 +127,151 @@
  "src.backtesting.challenge_validateur.DATE_COUPURE_DEFAUT": "2022-01-01",
  "src.backtesting.challenge_validateur.NB_TIRAGES_ALEATOIRES": 1000,
  "src.backtesting.challenge_validateur.SEANCES_MIN_INDICATEURS": 250,
+ "src.backtesting.entrees_spec.CIBLES": [
+  3,
+  5,
+  8,
+  10,
+  15,
+  20
+ ],
+ "src.backtesting.entrees_spec.FIN": "<date>",
+ "src.backtesting.entrees_spec.LOT": [
+  "2017-2022",
+  "2023-2025",
+  "2026"
+ ],
+ "src.backtesting.entrees_spec.NOMS": [
+  "Actuel",
+  "Confluence séances",
+  "Momentum",
+  "Cassure",
+  "RSI retour",
+  "Cassure volume",
+  "Force relative",
+  "Repli",
+  "Technique dividende",
+  "Marché porteur",
+  "Compression",
+  "Accumulation",
+  "Divergence",
+  "Creux ascendants",
+  "Accélération"
+ ],
+ "src.backtesting.entrees_spec.SEED": 20261214,
+ "src.backtesting.horizons.HORIZONS": [
+  30,
+  60,
+  90,
+  180,
+  365
+ ],
+ "src.backtesting.plan_corrections.DEBUT": "<date>",
+ "src.backtesting.plan_corrections.EXCLUS": [
+  "Au-dessus du seuil",
+  "Cotation absente",
+  "Horizon non atteint",
+  "Indisponible"
+ ],
+ "src.backtesting.plan_corrections.FAMILLES": {
+  "Cassure": [
+   "Cassure"
+  ],
+  "Noyau": [
+   "Ordre",
+   "Limite"
+  ],
+  "Panique": [
+   "Panique"
+  ],
+  "Radar": [
+   "Radar",
+   "Éveil"
+  ],
+  "Rebond": [
+   "Rebond",
+   "Début"
+  ],
+  "Renforcement": [
+   "Renfort",
+   "Concentration"
+  ],
+  "Spéculation": [
+   "Spéculation",
+   "Pari"
+  ],
+  "Value": [
+   "Value",
+   "Analyse"
+  ]
+ },
+ "src.backtesting.plan_corrections.MESURES": [
+  "Chevauchement",
+  "Indépendant dans la série"
+ ],
+ "src.backtesting.plan_corrections.SEUIL": 30,
+ "src.backtesting.variantes.CAPITAL": 100000,
+ "src.backtesting.variantes.GROUPES": {
+  "Analyse": "Value",
+  "Cassure": "Cassure",
+  "Concentration": "Renforcement",
+  "Début": "Rebond",
+  "Limite": "Noyau",
+  "Ordre": "Noyau",
+  "Panique": "Panique",
+  "Pari": "Spéculation",
+  "Radar": "Radar",
+  "Rebond": "Rebond",
+  "Renfort": "Renforcement",
+  "Spéculation": "Spéculation",
+  "Value": "Value",
+  "Éveil": "Radar"
+ },
+ "src.backtesting.walk_spec.CIBLES": [
+  5,
+  8,
+  10,
+  15,
+  20
+ ],
+ "src.backtesting.walk_spec.REGLES": [
+  "Garde",
+  "Tiers",
+  "ATR",
+  "Momentum",
+  "S3_C5",
+  "S3_C8",
+  "S3_C10",
+  "S3_C15",
+  "S3_C20",
+  "S5_C5",
+  "S5_C8",
+  "S5_C10",
+  "S5_C15",
+  "S5_C20",
+  "S8_C5",
+  "S8_C8",
+  "S8_C10",
+  "S8_C15",
+  "S8_C20",
+  "S10_C5",
+  "S10_C8",
+  "S10_C10",
+  "S10_C15",
+  "S10_C20",
+  "S15_C5",
+  "S15_C8",
+  "S15_C10",
+  "S15_C15",
+  "S15_C20"
+ ],
+ "src.backtesting.walk_spec.STOPS": [
+  3,
+  5,
+  8,
+  10,
+  15
+ ],
  "src.calibration.regime_marche.BAISSIER": "baissier",
  "src.calibration.regime_marche.FENETRE": 200,
  "src.calibration.regime_marche.HAUSSIER": "haussier",
@@ -193,6 +338,20 @@
   "SLBC": 0.05,
   "SNTS": 0.13
  },
+ "src.collecte.archives_brvm.BASE": "https://brvmdata.com/telechargements/",
+ "src.collecte.archives_brvm.CHAMPS": {
+  "bfin_security_sessions": "session_date symbol price_close trade_count asset_class",
+  "boc_equities": "trading_date symbol close_price volume",
+  "boc_indices": "trading_date index_name value",
+  "boc_order_book": "trading_date symbol buy_quantity sell_quantity buy_price sell_price market",
+  "fil_filings": "published_date title",
+  "fund_annual": "symbol published_date pit_excluded fiscal_year net_income shares",
+  "fund_quarterly": "symbol published_date net_income",
+  "intra_equity_quotes": "snapshot_ts symbol price_open price_last volume",
+  "ref_corporate_actions": "symbol event_type ex_date",
+  "ref_notices": "published_date title"
+ },
+ "src.collecte.archives_brvm.ROOT": "<Path archives>",
  "src.collecte.backtest.CACHE_BRUT": "<Path history_cache.pkl>",
  "src.collecte.backtest.CACHE_MAX_AGE_DAYS": 7,
  "src.collecte.backtest.CACHE_STALE_DATA_DAYS": 4,
@@ -375,6 +534,8 @@
  "src.strategie.noyau_check.PREP_WATCH_FILE": "<Path prep_watch_state.json>",
  "src.strategie.noyau_check.REFERENCE_AMOUNT": 100000.0,
  "src.strategie.paliers_sortie.STOP_INITIAL": -0.15,
+ "src.strategie.prix_spec.MARGE": 0.03,
+ "src.strategie.prix_spec.VERSION_PRIX": "prix-60-v1",
  "src.strategie.spec_fiche.NOMS_ZONE": {
   "BAS_ECRASE": "ZONE PIÈGE",
   "BAS_SOLIDE": "ZONE BASSE MAIS SAINE",
@@ -512,6 +673,20 @@
  "src.strategie.speculation.TRAILING": 0.1,
  "src.strategie.speculation.ZONE_DEAD_INFO_DAYS": 60,
  "src.strategie.speculation.ZONE_DEAD_REVIEW_DAYS": 120,
+ "src.strategie.suivi_veille.HORIZONS": [
+  1,
+  5,
+  10,
+  20,
+  60,
+  120
+ ],
+ "src.strategie.veille_cloture.FAMILLES": [
+  "Cassure volume",
+  "Repli",
+  "Marché porteur"
+ ],
+ "src.strategie.veille_cloture.VERSION": "cloture-20261214-v1",
  "src.taxation.BROKERAGE_FEE": 0.014,
  "src.taxation.BROKERAGE_MIN": 1000.0,
  "src.taxation.BROKERAGE_RATE": 0.008,
