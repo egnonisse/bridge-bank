@@ -50,4 +50,14 @@ CIBLE = RACINE / "scripts" / "git_backup.py"
 if not CIBLE.exists():
     print(f"ERREUR : {CIBLE} introuvable (dépôt incomplet ?)", file=sys.stderr)
     sys.exit(2)
-subprocess.run([_python(RACINE), str(CIBLE)], check=True)
+# LOT 01 (22/12/2026) : relayer la sortie du script SANS traceback — un échec de sauvegarde
+# doit se lire en une ligne (code + message) dans le cron, pas lever un CalledProcessError.
+_resultat = subprocess.run([_python(RACINE), str(CIBLE)], capture_output=True, text=True,
+                           encoding="utf-8", errors="replace")
+if _resultat.stdout.strip():
+    print(_resultat.stdout.strip())
+if _resultat.returncode != 0:
+    _lignes = (_resultat.stderr or _resultat.stdout or "").strip().splitlines()
+    _court = _lignes[-1][:300] if _lignes else "sans message"
+    print(f"⚠️ Backup Bridge Bank : échec (code {_resultat.returncode}) — {_court}", file=sys.stderr)
+sys.exit(_resultat.returncode)

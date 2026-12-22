@@ -52,3 +52,21 @@ Registre persistant. Une phase n'est cochée QUE si son test de non-régression 
 
 ### Décisions en attente d'arbitrage de LEO
 (aucune à ce stade — elles seront listées au fil de l'eau puis reprises en Phase 9)
+
+---
+
+## Remédiation en lots — LOT 01 (22/12/2026, après l'audit)
+
+Après remise des 9 phases, LEO a ouvert un programme de 10 lots (LOT 01 → LOT 10) avec un protocole
+en 18 étapes par lot. **LOT 01 (backup indépendant et restauration) réalisé — EN ATTENTE DE VALIDATION.**
+
+| Élément | Valeur |
+|---|---|
+| Branche isolée | `lot01/backup-independant` (depuis main `788ae72`) — **NON FUSIONNÉE** |
+| Livrables | `audit/lot01_backup/` : SPECIFICATION, ETAT_INITIAL, TESTS_AVANT, CONTRE_EXPERTISE_MODELE_A/B, REGISTRE_ANOMALIES.csv, TESTS_APRES, DIFF_REVIEW, RISQUES_RESIDUELS, RAPPORT_VALIDATION, RECTIFICATIONS-AUDIT, logs/, preuves/ |
+| Implémentation | `scripts/sauvegarde_etat.py` (NOUVEAU, cœur), `scripts/git_backup.py` (réécrit en CLI), `scripts/cron/bridgebank_backup.py` (retouche hors bloc commun), `tests/test_sauvegarde_etat.py` (NOUVEAU, T1..T33) |
+| Tests | `651 passed, 1 deselected` (618 baseline + 33 nouveaux) ; filets chemins/config/constantes verts |
+| Contre-expertise | modèle A = DeepSeek (sous-agent), modèle B = Google Gemini (API) ; **diff relu par Gemini → 1 bug bloquant réel corrigé** (`forcrer_verrou`) |
+| Cron backup | **TOUJOURS EN PAUSE** (`c3a1b9de4df9`) — ne pas réactiver sans validation LEO |
+
+LOT 02 (journal financier) : **NON COMMENCÉ** — attend la validation du LOT 01 par LEO.

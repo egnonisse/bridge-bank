@@ -1,0 +1,8 @@
+id,anomalie,preuve,severite,statut
+A-01,"Backup écrit sur la branche courante (incident 20/12)","git show 69b692e^:scripts/git_backup.py ; 1f59ebb sur codex/fiabilisation seulement",HAUTE,reproduite
+A-02,"Garde-fou actuel exige main — pas de sauvegarde hors main","scripts/git_backup.py (main 22/12) : if branche != main: exit 1",MOYENNE,reproduite
+A-03,"Bundle ne contient pas les fichiers ignorés ni non suivis","sonde lot01_probe : .env absent après restore, a.py présent",HAUTE,reproduite
+A-04,"Dépôt réel : 83 entrées ignorées hors bundle (.env 1 Ko, .venv 68 Mo)","git status --porcelain --ignored ; 0 .env dans l'arbre",MOYENNE,constate
+A-05,"Aucune procédure de restauration vérifiable (git clone <bundle> ne marche pas)","PHASE3 M9 ; aucun --verifier-restauration dans le code",HAUTE,reproduite
+A-06,"Aucun verrou : deux sauvegardes simultanées non empêchées","aucun .sauvegarde.lock ; git_backup.py sans garde d'exécution",MOYENNE,constate
+A-07,"Les 32 tests de la conception n'existent pas (avant implémentation)","aucun tests/test_sauvegarde_etat.py ; ImportError attendu",INFO,constate
